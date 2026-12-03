@@ -28,48 +28,6 @@ Future<void> importRoutingLink(BuildContext context, WidgetRef ref, String text)
   if (context.mounted) await showRoutingImport(context, ref, profile);
 }
 
-/// The provider's routing profile, after a subscription is added or
-/// refreshed by hand. Asks on add when the profile is new or changed; on a
-/// refresh only when the person took it before and it has changed since,
-/// so a "no" is not asked again and again.
-Future<void> offerSubscriptionRouting(BuildContext context, WidgetRef ref, Subscription sub, {required bool refreshed}) async {
-  if (!sub.hasRouting() || sub.routing.rules.isEmpty) return;
-  final p = sub.routing;
-  final settings = await ref.read(settingsProvider.future);
-  final had = [
-    for (final r in settings.rules)
-      if (r.group == p.name) r,
-  ];
-  if (refreshed && had.isEmpty) return;
-  if (had.isNotEmpty && _sameRules(had, _forThisDevice(ref, p.rules), settings.rules)) return;
-  if (context.mounted) await showRoutingImport(context, ref, p, provider: sub.title);
-}
-
-bool _sameRules(List<RouteRule> had, List<RouteRule> offered, List<RouteRule> all) {
-  String key(RouteRule r) => '${r.kind.value}|${r.value}|${r.action.value}';
-  // A rule kept out because the person has their own is not a change.
-  final mine = {
-    for (final r in all)
-      if (r.group.isEmpty) '${r.kind.value}|${r.value}',
-  };
-  final want = {
-    for (final r in offered)
-      if (!mine.contains('${r.kind.value}|${r.value}')) key(r),
-  };
-  return want.length == had.length && had.every((r) => want.contains(key(r)));
-}
-
-/// What the dialog would add by default: no Android packages on a computer,
-/// no sets missing from the local databases.
-List<RouteRule> _forThisDevice(WidgetRef ref, List<RouteRule> rules) {
-  final android = ref.read(hostProvider).kind == HostKind.android;
-  final geo = ref.read(geoInfoProvider).value;
-  return [
-    for (final r in rules)
-      if ((android || r.kind != RuleKind.RULE_KIND_PROCESS_NAME) && _known(geo, r)) r,
-  ];
-}
-
 /// Unknown when the databases are not read yet: then nothing is held back.
 bool _known(GeoInfo? geo, RouteRule r) => switch (r.kind) {
       RuleKind.RULE_KIND_GEOSITE => geo == null || geo.geositeCategories.isEmpty || geo.geositeCategories.contains(r.value),
@@ -77,10 +35,10 @@ bool _known(GeoInfo? geo, RouteRule r) => switch (r.kind) {
       _ => true,
     };
 
-Future<void> showRoutingImport(BuildContext context, WidgetRef ref, RoutingProfile profile, {String provider = ''}) {
+Future<void> showRoutingImport(BuildContext context, WidgetRef ref, RoutingProfile profile) {
   return showDialog<void>(
     context: context,
-    builder: (_) => _RoutingImportDialog(profile: profile, provider: provider),
+    builder: (_) => _RoutingImportDialog(profile: profile),
   );
 }
 
@@ -127,10 +85,9 @@ Future<void> showRoutingLinkInput(BuildContext context, WidgetRef ref) async {
 }
 
 class _RoutingImportDialog extends ConsumerStatefulWidget {
-  const _RoutingImportDialog({required this.profile, required this.provider});
+  const _RoutingImportDialog({required this.profile});
 
   final RoutingProfile profile;
-  final String provider;
 
   @override
   ConsumerState<_RoutingImportDialog> createState() => _RoutingImportDialogState();
@@ -196,9 +153,7 @@ class _RoutingImportDialogState extends ConsumerState<_RoutingImportDialog> {
           children: [
             Text(
               [
-                widget.provider.isNotEmpty
-                    ? tr('Их предлагает подписка «${widget.provider}».', 'The subscription "${widget.provider}" offers them.')
-                    : tr('Вот что в ссылке.', "Here is what's in the link."),
+                tr('Вот что в ссылке.', "Here is what's in the link."),
                 tr('Правила лягут отдельной группой, её можно убрать целиком в настройках маршрутизации.',
                     'They go in as a group that can be removed at once in the routing settings.'),
                 if (replaces) tr('Прежние правила этой группы заменятся.', "The group's earlier rules will be replaced."),

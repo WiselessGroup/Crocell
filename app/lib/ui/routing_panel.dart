@@ -43,12 +43,23 @@ List<({String title, Set<RuleKind> kinds})> get _groups => [
 /// not push everything else off the screen.
 const _folded = 24;
 
+/// Where a rule editor writes when it is not the global rules: one
+/// subscription's own. Adding a rule that sits in another list moves it.
+class RuleSink {
+  const RuleSink({required this.add, required this.remove});
+  final Future<void> Function(List<RouteRule> rules) add;
+  final Future<void> Function(Iterable<RouteRule> rules) remove;
+}
+
 /// The three lists as tabs over one panel. A rule is a chip: the cross
 /// removes it, a click moves it to another list.
 class RoutingPanel extends ConsumerStatefulWidget {
-  const RoutingPanel({super.key, required this.rules});
+  const RoutingPanel({super.key, required this.rules, this.sink});
 
   final List<RouteRule> rules;
+
+  /// Null: the global rules in Settings.
+  final RuleSink? sink;
 
   @override
   ConsumerState<RoutingPanel> createState() => _RoutingPanelState();
@@ -171,7 +182,7 @@ class _RoutingPanelState extends ConsumerState<RoutingPanel> {
                   Tooltip(
                     message: tr('Добавить в «$title»', 'Add to "$title"'),
                     child: FilledButton.tonalIcon(
-                      onPressed: () => showAddRule(context, _list, title),
+                      onPressed: () => showAddRule(context, _list, title, sink: widget.sink),
                       icon: const Icon(Icons.add_rounded),
                       label: Text(tr('Добавить правило', 'Add rule')),
                     ),
@@ -184,7 +195,8 @@ class _RoutingPanelState extends ConsumerState<RoutingPanel> {
                       _ => _clear(inList, title),
                     },
                     itemBuilder: (_) => [
-                      PopupMenuItem(value: 'link', child: Text(tr('Добавить правила из ссылки…', 'Add rules from a link…'))),
+                      if (widget.sink == null)
+                        PopupMenuItem(value: 'link', child: Text(tr('Добавить правила из ссылки…', 'Add rules from a link…'))),
                       PopupMenuItem(value: 'copy', enabled: inList.isNotEmpty, child: Text(tr('Скопировать списком', 'Copy as a list'))),
                       PopupMenuItem(value: 'clear', enabled: inList.isNotEmpty, child: Text(tr('Очистить список', 'Clear list'))),
                     ],
@@ -300,10 +312,13 @@ class _RoutingPanelState extends ConsumerState<RoutingPanel> {
     if (ok == true) await _guard(() => ref.read(settingsProvider.notifier).removeGroup(name));
   }
 
-  Future<void> _move(RouteRule r, RouteAction to) =>
-      _guard(() => ref.read(settingsProvider.notifier).addRules([r.deepCopy()..action = to]));
+  Future<void> _move(RouteRule r, RouteAction to) => _guard(() {
+        final moved = [r.deepCopy()..action = to];
+        return widget.sink?.add(moved) ?? ref.read(settingsProvider.notifier).addRules(moved);
+      });
 
-  Future<void> _remove(List<RouteRule> rules) => _guard(() => ref.read(settingsProvider.notifier).removeRules(rules));
+  Future<void> _remove(List<RouteRule> rules) =>
+      _guard(() => widget.sink?.remove(rules) ?? ref.read(settingsProvider.notifier).removeRules(rules));
 
   Future<void> _copy(List<RouteRule> rules) async {
     await Clipboard.setData(ClipboardData(text: [for (final r in rules) ruleInput(r)].join('\n')));

@@ -88,6 +88,67 @@ func (ConnectionState) EnumDescriptor() ([]byte, []int) {
 	return file_crocell_v1_core_proto_rawDescGZIP(), []int{0}
 }
 
+// How a subscription's rules meet the global ones while it is connected.
+// The names are set operations, the global rules on the left and the
+// subscription's on the right. A subscription with no rules of its own
+// runs on the global ones whatever the mode.
+type RoutingMode int32
+
+const (
+	// Added before subscriptions had rules: DIFFERENCE_LEFT until the person
+	// chooses, so an update changes nobody's routing.
+	RoutingMode_ROUTING_MODE_UNSPECIFIED      RoutingMode = 0
+	RoutingMode_ROUTING_MODE_UNION            RoutingMode = 1 // both, the subscription wins a dispute; new subscriptions start here
+	RoutingMode_ROUTING_MODE_DIFFERENCE_RIGHT RoutingMode = 2 // the subscription's only
+	RoutingMode_ROUTING_MODE_DIFFERENCE_LEFT  RoutingMode = 3 // the global ones only
+	RoutingMode_ROUTING_MODE_INTERSECTION     RoutingMode = 4 // only the rules both have
+)
+
+// Enum value maps for RoutingMode.
+var (
+	RoutingMode_name = map[int32]string{
+		0: "ROUTING_MODE_UNSPECIFIED",
+		1: "ROUTING_MODE_UNION",
+		2: "ROUTING_MODE_DIFFERENCE_RIGHT",
+		3: "ROUTING_MODE_DIFFERENCE_LEFT",
+		4: "ROUTING_MODE_INTERSECTION",
+	}
+	RoutingMode_value = map[string]int32{
+		"ROUTING_MODE_UNSPECIFIED":      0,
+		"ROUTING_MODE_UNION":            1,
+		"ROUTING_MODE_DIFFERENCE_RIGHT": 2,
+		"ROUTING_MODE_DIFFERENCE_LEFT":  3,
+		"ROUTING_MODE_INTERSECTION":     4,
+	}
+)
+
+func (x RoutingMode) Enum() *RoutingMode {
+	p := new(RoutingMode)
+	*p = x
+	return p
+}
+
+func (x RoutingMode) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (RoutingMode) Descriptor() protoreflect.EnumDescriptor {
+	return file_crocell_v1_core_proto_enumTypes[1].Descriptor()
+}
+
+func (RoutingMode) Type() protoreflect.EnumType {
+	return &file_crocell_v1_core_proto_enumTypes[1]
+}
+
+func (x RoutingMode) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use RoutingMode.Descriptor instead.
+func (RoutingMode) EnumDescriptor() ([]byte, []int) {
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{1}
+}
+
 type WhitelistHint int32
 
 const (
@@ -124,11 +185,11 @@ func (x WhitelistHint) String() string {
 }
 
 func (WhitelistHint) Descriptor() protoreflect.EnumDescriptor {
-	return file_crocell_v1_core_proto_enumTypes[1].Descriptor()
+	return file_crocell_v1_core_proto_enumTypes[2].Descriptor()
 }
 
 func (WhitelistHint) Type() protoreflect.EnumType {
-	return &file_crocell_v1_core_proto_enumTypes[1]
+	return &file_crocell_v1_core_proto_enumTypes[2]
 }
 
 func (x WhitelistHint) Number() protoreflect.EnumNumber {
@@ -137,7 +198,7 @@ func (x WhitelistHint) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use WhitelistHint.Descriptor instead.
 func (WhitelistHint) EnumDescriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{1}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{2}
 }
 
 type Verdict int32
@@ -185,11 +246,11 @@ func (x Verdict) String() string {
 }
 
 func (Verdict) Descriptor() protoreflect.EnumDescriptor {
-	return file_crocell_v1_core_proto_enumTypes[2].Descriptor()
+	return file_crocell_v1_core_proto_enumTypes[3].Descriptor()
 }
 
 func (Verdict) Type() protoreflect.EnumType {
-	return &file_crocell_v1_core_proto_enumTypes[2]
+	return &file_crocell_v1_core_proto_enumTypes[3]
 }
 
 func (x Verdict) Number() protoreflect.EnumNumber {
@@ -198,7 +259,7 @@ func (x Verdict) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use Verdict.Descriptor instead.
 func (Verdict) EnumDescriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{2}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{3}
 }
 
 type TunnelMode int32
@@ -234,11 +295,11 @@ func (x TunnelMode) String() string {
 }
 
 func (TunnelMode) Descriptor() protoreflect.EnumDescriptor {
-	return file_crocell_v1_core_proto_enumTypes[3].Descriptor()
+	return file_crocell_v1_core_proto_enumTypes[4].Descriptor()
 }
 
 func (TunnelMode) Type() protoreflect.EnumType {
-	return &file_crocell_v1_core_proto_enumTypes[3]
+	return &file_crocell_v1_core_proto_enumTypes[4]
 }
 
 func (x TunnelMode) Number() protoreflect.EnumNumber {
@@ -247,7 +308,7 @@ func (x TunnelMode) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use TunnelMode.Descriptor instead.
 func (TunnelMode) EnumDescriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{3}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{4}
 }
 
 // Where matching traffic goes.
@@ -287,11 +348,11 @@ func (x RouteAction) String() string {
 }
 
 func (RouteAction) Descriptor() protoreflect.EnumDescriptor {
-	return file_crocell_v1_core_proto_enumTypes[4].Descriptor()
+	return file_crocell_v1_core_proto_enumTypes[5].Descriptor()
 }
 
 func (RouteAction) Type() protoreflect.EnumType {
-	return &file_crocell_v1_core_proto_enumTypes[4]
+	return &file_crocell_v1_core_proto_enumTypes[5]
 }
 
 func (x RouteAction) Number() protoreflect.EnumNumber {
@@ -300,7 +361,7 @@ func (x RouteAction) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use RouteAction.Descriptor instead.
 func (RouteAction) EnumDescriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{4}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{5}
 }
 
 // What a rule matches. Specific beats general: rules apply in this order,
@@ -356,11 +417,11 @@ func (x RuleKind) String() string {
 }
 
 func (RuleKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_crocell_v1_core_proto_enumTypes[5].Descriptor()
+	return file_crocell_v1_core_proto_enumTypes[6].Descriptor()
 }
 
 func (RuleKind) Type() protoreflect.EnumType {
-	return &file_crocell_v1_core_proto_enumTypes[5]
+	return &file_crocell_v1_core_proto_enumTypes[6]
 }
 
 func (x RuleKind) Number() protoreflect.EnumNumber {
@@ -369,7 +430,7 @@ func (x RuleKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use RuleKind.Descriptor instead.
 func (RuleKind) EnumDescriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{5}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{6}
 }
 
 type Status struct {
@@ -904,11 +965,23 @@ type Subscription struct {
 	Announce            string                 `protobuf:"bytes,12,opt,name=announce,proto3" json:"announce,omitempty"`
 	FetchedAt           *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=fetched_at,json=fetchedAt,proto3" json:"fetched_at,omitempty"`
 	Nodes               []*Node                `protobuf:"bytes,14,rep,name=nodes,proto3" json:"nodes,omitempty"`
-	// The provider's routing profile, if it sends one. Only an offer: the
-	// client asks before adding it to Settings.rules.
+	// The provider's routing profile, if it sends one. Its rules are the
+	// subscription's until the person writes their own. See rules below.
 	Routing *RoutingProfile `protobuf:"bytes,15,opt,name=routing,proto3" json:"routing,omitempty"`
 	// Sent instead of the default when fetching this one. Empty: the default.
-	UserAgent     string `protobuf:"bytes,16,opt,name=user_agent,json=userAgent,proto3" json:"user_agent,omitempty"`
+	UserAgent string `protobuf:"bytes,16,opt,name=user_agent,json=userAgent,proto3" json:"user_agent,omitempty"`
+	// Request headers added to every fetch of this one, for panels that answer
+	// only their own client.
+	Headers     map[string]string `protobuf:"bytes,17,rep,name=headers,proto3" json:"headers,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	RoutingMode RoutingMode       `protobuf:"varint,18,opt,name=routing_mode,json=routingMode,proto3,enum=crocell.v1.RoutingMode" json:"routing_mode,omitempty"`
+	// The subscription's own rules, in force while connected to it: what the
+	// person wrote (rules_edited), or else the provider's profile, less what
+	// this device cannot carry out.
+	Rules []*RouteRule `protobuf:"bytes,19,rep,name=rules,proto3" json:"rules,omitempty"`
+	// Everything else. UNSPECIFIED: as the global setting says. Only the
+	// person sets it: a provider's profile never changes where the rest goes.
+	FinalAction   RouteAction `protobuf:"varint,20,opt,name=final_action,json=finalAction,proto3,enum=crocell.v1.RouteAction" json:"final_action,omitempty"`
+	RulesEdited   bool        `protobuf:"varint,21,opt,name=rules_edited,json=rulesEdited,proto3" json:"rules_edited,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1053,6 +1126,41 @@ func (x *Subscription) GetUserAgent() string {
 		return x.UserAgent
 	}
 	return ""
+}
+
+func (x *Subscription) GetHeaders() map[string]string {
+	if x != nil {
+		return x.Headers
+	}
+	return nil
+}
+
+func (x *Subscription) GetRoutingMode() RoutingMode {
+	if x != nil {
+		return x.RoutingMode
+	}
+	return RoutingMode_ROUTING_MODE_UNSPECIFIED
+}
+
+func (x *Subscription) GetRules() []*RouteRule {
+	if x != nil {
+		return x.Rules
+	}
+	return nil
+}
+
+func (x *Subscription) GetFinalAction() RouteAction {
+	if x != nil {
+		return x.FinalAction
+	}
+	return RouteAction_ROUTE_ACTION_UNSPECIFIED
+}
+
+func (x *Subscription) GetRulesEdited() bool {
+	if x != nil {
+		return x.RulesEdited
+	}
+	return false
 }
 
 type Node struct {
@@ -1332,8 +1440,10 @@ type UpdateSubscriptionRequest struct {
 	Title string `protobuf:"bytes,2,opt,name=title,proto3" json:"title,omitempty"`
 	// Empty keeps the link. The client never has it in full (url_masked),
 	// so a link is only ever replaced whole.
-	Url           string `protobuf:"bytes,3,opt,name=url,proto3" json:"url,omitempty"`
-	UserAgent     string `protobuf:"bytes,4,opt,name=user_agent,json=userAgent,proto3" json:"user_agent,omitempty"`
+	Url       string `protobuf:"bytes,3,opt,name=url,proto3" json:"url,omitempty"`
+	UserAgent string `protobuf:"bytes,4,opt,name=user_agent,json=userAgent,proto3" json:"user_agent,omitempty"`
+	// The whole set: what is not here is no longer sent.
+	Headers       map[string]string `protobuf:"bytes,5,rep,name=headers,proto3" json:"headers,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1396,6 +1506,91 @@ func (x *UpdateSubscriptionRequest) GetUserAgent() string {
 	return ""
 }
 
+func (x *UpdateSubscriptionRequest) GetHeaders() map[string]string {
+	if x != nil {
+		return x.Headers
+	}
+	return nil
+}
+
+type SetSubscriptionRoutingRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Mode  RoutingMode            `protobuf:"varint,2,opt,name=mode,proto3,enum=crocell.v1.RoutingMode" json:"mode,omitempty"`
+	// Set: rules and final_action replace the provider's profile from now on.
+	// Unset: the profile applies again, rules and final_action are ignored.
+	Edited        bool         `protobuf:"varint,3,opt,name=edited,proto3" json:"edited,omitempty"`
+	Rules         []*RouteRule `protobuf:"bytes,4,rep,name=rules,proto3" json:"rules,omitempty"`
+	FinalAction   RouteAction  `protobuf:"varint,5,opt,name=final_action,json=finalAction,proto3,enum=crocell.v1.RouteAction" json:"final_action,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetSubscriptionRoutingRequest) Reset() {
+	*x = SetSubscriptionRoutingRequest{}
+	mi := &file_crocell_v1_core_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetSubscriptionRoutingRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetSubscriptionRoutingRequest) ProtoMessage() {}
+
+func (x *SetSubscriptionRoutingRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_crocell_v1_core_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetSubscriptionRoutingRequest.ProtoReflect.Descriptor instead.
+func (*SetSubscriptionRoutingRequest) Descriptor() ([]byte, []int) {
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *SetSubscriptionRoutingRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *SetSubscriptionRoutingRequest) GetMode() RoutingMode {
+	if x != nil {
+		return x.Mode
+	}
+	return RoutingMode_ROUTING_MODE_UNSPECIFIED
+}
+
+func (x *SetSubscriptionRoutingRequest) GetEdited() bool {
+	if x != nil {
+		return x.Edited
+	}
+	return false
+}
+
+func (x *SetSubscriptionRoutingRequest) GetRules() []*RouteRule {
+	if x != nil {
+		return x.Rules
+	}
+	return nil
+}
+
+func (x *SetSubscriptionRoutingRequest) GetFinalAction() RouteAction {
+	if x != nil {
+		return x.FinalAction
+	}
+	return RouteAction_ROUTE_ACTION_UNSPECIFIED
+}
+
 type RemoveSubscriptionRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -1405,7 +1600,7 @@ type RemoveSubscriptionRequest struct {
 
 func (x *RemoveSubscriptionRequest) Reset() {
 	*x = RemoveSubscriptionRequest{}
-	mi := &file_crocell_v1_core_proto_msgTypes[15]
+	mi := &file_crocell_v1_core_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1417,7 +1612,7 @@ func (x *RemoveSubscriptionRequest) String() string {
 func (*RemoveSubscriptionRequest) ProtoMessage() {}
 
 func (x *RemoveSubscriptionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_crocell_v1_core_proto_msgTypes[15]
+	mi := &file_crocell_v1_core_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1430,7 +1625,7 @@ func (x *RemoveSubscriptionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveSubscriptionRequest.ProtoReflect.Descriptor instead.
 func (*RemoveSubscriptionRequest) Descriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{15}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *RemoveSubscriptionRequest) GetId() string {
@@ -1448,7 +1643,7 @@ type RemoveSubscriptionResponse struct {
 
 func (x *RemoveSubscriptionResponse) Reset() {
 	*x = RemoveSubscriptionResponse{}
-	mi := &file_crocell_v1_core_proto_msgTypes[16]
+	mi := &file_crocell_v1_core_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1460,7 +1655,7 @@ func (x *RemoveSubscriptionResponse) String() string {
 func (*RemoveSubscriptionResponse) ProtoMessage() {}
 
 func (x *RemoveSubscriptionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_crocell_v1_core_proto_msgTypes[16]
+	mi := &file_crocell_v1_core_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1473,7 +1668,7 @@ func (x *RemoveSubscriptionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RemoveSubscriptionResponse.ProtoReflect.Descriptor instead.
 func (*RemoveSubscriptionResponse) Descriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{16}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{17}
 }
 
 type RefreshAllSubscriptionsRequest struct {
@@ -1484,7 +1679,7 @@ type RefreshAllSubscriptionsRequest struct {
 
 func (x *RefreshAllSubscriptionsRequest) Reset() {
 	*x = RefreshAllSubscriptionsRequest{}
-	mi := &file_crocell_v1_core_proto_msgTypes[17]
+	mi := &file_crocell_v1_core_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1496,7 +1691,7 @@ func (x *RefreshAllSubscriptionsRequest) String() string {
 func (*RefreshAllSubscriptionsRequest) ProtoMessage() {}
 
 func (x *RefreshAllSubscriptionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_crocell_v1_core_proto_msgTypes[17]
+	mi := &file_crocell_v1_core_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1509,7 +1704,7 @@ func (x *RefreshAllSubscriptionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefreshAllSubscriptionsRequest.ProtoReflect.Descriptor instead.
 func (*RefreshAllSubscriptionsRequest) Descriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{17}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{18}
 }
 
 type RefreshAllSubscriptionsResponse struct {
@@ -1522,7 +1717,7 @@ type RefreshAllSubscriptionsResponse struct {
 
 func (x *RefreshAllSubscriptionsResponse) Reset() {
 	*x = RefreshAllSubscriptionsResponse{}
-	mi := &file_crocell_v1_core_proto_msgTypes[18]
+	mi := &file_crocell_v1_core_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1534,7 +1729,7 @@ func (x *RefreshAllSubscriptionsResponse) String() string {
 func (*RefreshAllSubscriptionsResponse) ProtoMessage() {}
 
 func (x *RefreshAllSubscriptionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_crocell_v1_core_proto_msgTypes[18]
+	mi := &file_crocell_v1_core_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1547,7 +1742,7 @@ func (x *RefreshAllSubscriptionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefreshAllSubscriptionsResponse.ProtoReflect.Descriptor instead.
 func (*RefreshAllSubscriptionsResponse) Descriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{18}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *RefreshAllSubscriptionsResponse) GetRefreshed() uint32 {
@@ -1575,7 +1770,7 @@ type RefreshFailure struct {
 
 func (x *RefreshFailure) Reset() {
 	*x = RefreshFailure{}
-	mi := &file_crocell_v1_core_proto_msgTypes[19]
+	mi := &file_crocell_v1_core_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1587,7 +1782,7 @@ func (x *RefreshFailure) String() string {
 func (*RefreshFailure) ProtoMessage() {}
 
 func (x *RefreshFailure) ProtoReflect() protoreflect.Message {
-	mi := &file_crocell_v1_core_proto_msgTypes[19]
+	mi := &file_crocell_v1_core_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1600,7 +1795,7 @@ func (x *RefreshFailure) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RefreshFailure.ProtoReflect.Descriptor instead.
 func (*RefreshFailure) Descriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{19}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *RefreshFailure) GetSubscriptionId() string {
@@ -1634,7 +1829,7 @@ type ProbeNodesRequest struct {
 
 func (x *ProbeNodesRequest) Reset() {
 	*x = ProbeNodesRequest{}
-	mi := &file_crocell_v1_core_proto_msgTypes[20]
+	mi := &file_crocell_v1_core_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1646,7 +1841,7 @@ func (x *ProbeNodesRequest) String() string {
 func (*ProbeNodesRequest) ProtoMessage() {}
 
 func (x *ProbeNodesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_crocell_v1_core_proto_msgTypes[20]
+	mi := &file_crocell_v1_core_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1659,7 +1854,7 @@ func (x *ProbeNodesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProbeNodesRequest.ProtoReflect.Descriptor instead.
 func (*ProbeNodesRequest) Descriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{20}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ProbeNodesRequest) GetSubscriptionId() string {
@@ -1702,7 +1897,7 @@ type ProbeResult struct {
 
 func (x *ProbeResult) Reset() {
 	*x = ProbeResult{}
-	mi := &file_crocell_v1_core_proto_msgTypes[21]
+	mi := &file_crocell_v1_core_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1714,7 +1909,7 @@ func (x *ProbeResult) String() string {
 func (*ProbeResult) ProtoMessage() {}
 
 func (x *ProbeResult) ProtoReflect() protoreflect.Message {
-	mi := &file_crocell_v1_core_proto_msgTypes[21]
+	mi := &file_crocell_v1_core_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1727,7 +1922,7 @@ func (x *ProbeResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ProbeResult.ProtoReflect.Descriptor instead.
 func (*ProbeResult) Descriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{21}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ProbeResult) GetNodeId() string {
@@ -1828,7 +2023,7 @@ type RouteRule struct {
 
 func (x *RouteRule) Reset() {
 	*x = RouteRule{}
-	mi := &file_crocell_v1_core_proto_msgTypes[22]
+	mi := &file_crocell_v1_core_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1840,7 +2035,7 @@ func (x *RouteRule) String() string {
 func (*RouteRule) ProtoMessage() {}
 
 func (x *RouteRule) ProtoReflect() protoreflect.Message {
-	mi := &file_crocell_v1_core_proto_msgTypes[22]
+	mi := &file_crocell_v1_core_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1853,7 +2048,7 @@ func (x *RouteRule) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RouteRule.ProtoReflect.Descriptor instead.
 func (*RouteRule) Descriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{22}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *RouteRule) GetKind() RuleKind {
@@ -1904,7 +2099,7 @@ type RoutingProfile struct {
 
 func (x *RoutingProfile) Reset() {
 	*x = RoutingProfile{}
-	mi := &file_crocell_v1_core_proto_msgTypes[23]
+	mi := &file_crocell_v1_core_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1916,7 +2111,7 @@ func (x *RoutingProfile) String() string {
 func (*RoutingProfile) ProtoMessage() {}
 
 func (x *RoutingProfile) ProtoReflect() protoreflect.Message {
-	mi := &file_crocell_v1_core_proto_msgTypes[23]
+	mi := &file_crocell_v1_core_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1929,7 +2124,7 @@ func (x *RoutingProfile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RoutingProfile.ProtoReflect.Descriptor instead.
 func (*RoutingProfile) Descriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{23}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *RoutingProfile) GetName() string {
@@ -1990,7 +2185,7 @@ type ReadRoutingRequest struct {
 
 func (x *ReadRoutingRequest) Reset() {
 	*x = ReadRoutingRequest{}
-	mi := &file_crocell_v1_core_proto_msgTypes[24]
+	mi := &file_crocell_v1_core_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2002,7 +2197,7 @@ func (x *ReadRoutingRequest) String() string {
 func (*ReadRoutingRequest) ProtoMessage() {}
 
 func (x *ReadRoutingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_crocell_v1_core_proto_msgTypes[24]
+	mi := &file_crocell_v1_core_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2015,7 +2210,7 @@ func (x *ReadRoutingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadRoutingRequest.ProtoReflect.Descriptor instead.
 func (*ReadRoutingRequest) Descriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{24}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *ReadRoutingRequest) GetText() string {
@@ -2040,7 +2235,7 @@ type DnsSettings struct {
 
 func (x *DnsSettings) Reset() {
 	*x = DnsSettings{}
-	mi := &file_crocell_v1_core_proto_msgTypes[25]
+	mi := &file_crocell_v1_core_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2052,7 +2247,7 @@ func (x *DnsSettings) String() string {
 func (*DnsSettings) ProtoMessage() {}
 
 func (x *DnsSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_crocell_v1_core_proto_msgTypes[25]
+	mi := &file_crocell_v1_core_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2065,7 +2260,7 @@ func (x *DnsSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DnsSettings.ProtoReflect.Descriptor instead.
 func (*DnsSettings) Descriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{25}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *DnsSettings) GetServers() []string {
@@ -2101,7 +2296,7 @@ type GeoSettings struct {
 
 func (x *GeoSettings) Reset() {
 	*x = GeoSettings{}
-	mi := &file_crocell_v1_core_proto_msgTypes[26]
+	mi := &file_crocell_v1_core_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2113,7 +2308,7 @@ func (x *GeoSettings) String() string {
 func (*GeoSettings) ProtoMessage() {}
 
 func (x *GeoSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_crocell_v1_core_proto_msgTypes[26]
+	mi := &file_crocell_v1_core_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2126,7 +2321,7 @@ func (x *GeoSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GeoSettings.ProtoReflect.Descriptor instead.
 func (*GeoSettings) Descriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{26}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *GeoSettings) GetGeoipSource() string {
@@ -2175,7 +2370,7 @@ type Settings struct {
 
 func (x *Settings) Reset() {
 	*x = Settings{}
-	mi := &file_crocell_v1_core_proto_msgTypes[27]
+	mi := &file_crocell_v1_core_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2187,7 +2382,7 @@ func (x *Settings) String() string {
 func (*Settings) ProtoMessage() {}
 
 func (x *Settings) ProtoReflect() protoreflect.Message {
-	mi := &file_crocell_v1_core_proto_msgTypes[27]
+	mi := &file_crocell_v1_core_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2200,7 +2395,7 @@ func (x *Settings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Settings.ProtoReflect.Descriptor instead.
 func (*Settings) Descriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{27}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *Settings) GetTunnelMode() TunnelMode {
@@ -2295,7 +2490,7 @@ type GetSettingsRequest struct {
 
 func (x *GetSettingsRequest) Reset() {
 	*x = GetSettingsRequest{}
-	mi := &file_crocell_v1_core_proto_msgTypes[28]
+	mi := &file_crocell_v1_core_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2307,7 +2502,7 @@ func (x *GetSettingsRequest) String() string {
 func (*GetSettingsRequest) ProtoMessage() {}
 
 func (x *GetSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_crocell_v1_core_proto_msgTypes[28]
+	mi := &file_crocell_v1_core_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2320,7 +2515,7 @@ func (x *GetSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{28}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{29}
 }
 
 type ListProcessesRequest struct {
@@ -2331,7 +2526,7 @@ type ListProcessesRequest struct {
 
 func (x *ListProcessesRequest) Reset() {
 	*x = ListProcessesRequest{}
-	mi := &file_crocell_v1_core_proto_msgTypes[29]
+	mi := &file_crocell_v1_core_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2343,7 +2538,7 @@ func (x *ListProcessesRequest) String() string {
 func (*ListProcessesRequest) ProtoMessage() {}
 
 func (x *ListProcessesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_crocell_v1_core_proto_msgTypes[29]
+	mi := &file_crocell_v1_core_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2356,7 +2551,7 @@ func (x *ListProcessesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListProcessesRequest.ProtoReflect.Descriptor instead.
 func (*ListProcessesRequest) Descriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{29}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{30}
 }
 
 type Process struct {
@@ -2370,7 +2565,7 @@ type Process struct {
 
 func (x *Process) Reset() {
 	*x = Process{}
-	mi := &file_crocell_v1_core_proto_msgTypes[30]
+	mi := &file_crocell_v1_core_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2382,7 +2577,7 @@ func (x *Process) String() string {
 func (*Process) ProtoMessage() {}
 
 func (x *Process) ProtoReflect() protoreflect.Message {
-	mi := &file_crocell_v1_core_proto_msgTypes[30]
+	mi := &file_crocell_v1_core_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2395,7 +2590,7 @@ func (x *Process) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Process.ProtoReflect.Descriptor instead.
 func (*Process) Descriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{30}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *Process) GetName() string {
@@ -2428,7 +2623,7 @@ type ListProcessesResponse struct {
 
 func (x *ListProcessesResponse) Reset() {
 	*x = ListProcessesResponse{}
-	mi := &file_crocell_v1_core_proto_msgTypes[31]
+	mi := &file_crocell_v1_core_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2440,7 +2635,7 @@ func (x *ListProcessesResponse) String() string {
 func (*ListProcessesResponse) ProtoMessage() {}
 
 func (x *ListProcessesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_crocell_v1_core_proto_msgTypes[31]
+	mi := &file_crocell_v1_core_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2453,7 +2648,7 @@ func (x *ListProcessesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListProcessesResponse.ProtoReflect.Descriptor instead.
 func (*ListProcessesResponse) Descriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{31}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ListProcessesResponse) GetProcesses() []*Process {
@@ -2471,7 +2666,7 @@ type GetLogsRequest struct {
 
 func (x *GetLogsRequest) Reset() {
 	*x = GetLogsRequest{}
-	mi := &file_crocell_v1_core_proto_msgTypes[32]
+	mi := &file_crocell_v1_core_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2483,7 +2678,7 @@ func (x *GetLogsRequest) String() string {
 func (*GetLogsRequest) ProtoMessage() {}
 
 func (x *GetLogsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_crocell_v1_core_proto_msgTypes[32]
+	mi := &file_crocell_v1_core_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2496,7 +2691,7 @@ func (x *GetLogsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetLogsRequest.ProtoReflect.Descriptor instead.
 func (*GetLogsRequest) Descriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{32}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{33}
 }
 
 type Logs struct {
@@ -2508,7 +2703,7 @@ type Logs struct {
 
 func (x *Logs) Reset() {
 	*x = Logs{}
-	mi := &file_crocell_v1_core_proto_msgTypes[33]
+	mi := &file_crocell_v1_core_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2520,7 +2715,7 @@ func (x *Logs) String() string {
 func (*Logs) ProtoMessage() {}
 
 func (x *Logs) ProtoReflect() protoreflect.Message {
-	mi := &file_crocell_v1_core_proto_msgTypes[33]
+	mi := &file_crocell_v1_core_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2533,7 +2728,7 @@ func (x *Logs) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Logs.ProtoReflect.Descriptor instead.
 func (*Logs) Descriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{33}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *Logs) GetText() string {
@@ -2551,7 +2746,7 @@ type ShutdownRequest struct {
 
 func (x *ShutdownRequest) Reset() {
 	*x = ShutdownRequest{}
-	mi := &file_crocell_v1_core_proto_msgTypes[34]
+	mi := &file_crocell_v1_core_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2563,7 +2758,7 @@ func (x *ShutdownRequest) String() string {
 func (*ShutdownRequest) ProtoMessage() {}
 
 func (x *ShutdownRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_crocell_v1_core_proto_msgTypes[34]
+	mi := &file_crocell_v1_core_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2576,7 +2771,7 @@ func (x *ShutdownRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShutdownRequest.ProtoReflect.Descriptor instead.
 func (*ShutdownRequest) Descriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{34}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{35}
 }
 
 type ShutdownResponse struct {
@@ -2587,7 +2782,7 @@ type ShutdownResponse struct {
 
 func (x *ShutdownResponse) Reset() {
 	*x = ShutdownResponse{}
-	mi := &file_crocell_v1_core_proto_msgTypes[35]
+	mi := &file_crocell_v1_core_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2599,7 +2794,7 @@ func (x *ShutdownResponse) String() string {
 func (*ShutdownResponse) ProtoMessage() {}
 
 func (x *ShutdownResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_crocell_v1_core_proto_msgTypes[35]
+	mi := &file_crocell_v1_core_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2612,7 +2807,7 @@ func (x *ShutdownResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ShutdownResponse.ProtoReflect.Descriptor instead.
 func (*ShutdownResponse) Descriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{35}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{36}
 }
 
 type GetGeoInfoRequest struct {
@@ -2623,7 +2818,7 @@ type GetGeoInfoRequest struct {
 
 func (x *GetGeoInfoRequest) Reset() {
 	*x = GetGeoInfoRequest{}
-	mi := &file_crocell_v1_core_proto_msgTypes[36]
+	mi := &file_crocell_v1_core_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2635,7 +2830,7 @@ func (x *GetGeoInfoRequest) String() string {
 func (*GetGeoInfoRequest) ProtoMessage() {}
 
 func (x *GetGeoInfoRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_crocell_v1_core_proto_msgTypes[36]
+	mi := &file_crocell_v1_core_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2648,7 +2843,7 @@ func (x *GetGeoInfoRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetGeoInfoRequest.ProtoReflect.Descriptor instead.
 func (*GetGeoInfoRequest) Descriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{36}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{37}
 }
 
 type UpdateGeoRequest struct {
@@ -2659,7 +2854,7 @@ type UpdateGeoRequest struct {
 
 func (x *UpdateGeoRequest) Reset() {
 	*x = UpdateGeoRequest{}
-	mi := &file_crocell_v1_core_proto_msgTypes[37]
+	mi := &file_crocell_v1_core_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2671,7 +2866,7 @@ func (x *UpdateGeoRequest) String() string {
 func (*UpdateGeoRequest) ProtoMessage() {}
 
 func (x *UpdateGeoRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_crocell_v1_core_proto_msgTypes[37]
+	mi := &file_crocell_v1_core_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2684,7 +2879,7 @@ func (x *UpdateGeoRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateGeoRequest.ProtoReflect.Descriptor instead.
 func (*UpdateGeoRequest) Descriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{37}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{38}
 }
 
 type GeoInfo struct {
@@ -2701,7 +2896,7 @@ type GeoInfo struct {
 
 func (x *GeoInfo) Reset() {
 	*x = GeoInfo{}
-	mi := &file_crocell_v1_core_proto_msgTypes[38]
+	mi := &file_crocell_v1_core_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2713,7 +2908,7 @@ func (x *GeoInfo) String() string {
 func (*GeoInfo) ProtoMessage() {}
 
 func (x *GeoInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_crocell_v1_core_proto_msgTypes[38]
+	mi := &file_crocell_v1_core_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2726,7 +2921,7 @@ func (x *GeoInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GeoInfo.ProtoReflect.Descriptor instead.
 func (*GeoInfo) Descriptor() ([]byte, []int) {
-	return file_crocell_v1_core_proto_rawDescGZIP(), []int{38}
+	return file_crocell_v1_core_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *GeoInfo) GetGeoipUpdated() *timestamppb.Timestamp {
@@ -2815,7 +3010,7 @@ const file_crocell_v1_core_proto_rawDesc = "" +
 	"\x11DisconnectRequest\"U\n" +
 	"\x11SelectNodeRequest\x12'\n" +
 	"\x0fsubscription_id\x18\x01 \x01(\tR\x0esubscriptionId\x12\x17\n" +
-	"\anode_id\x18\x02 \x01(\tR\x06nodeId\"\xc7\x04\n" +
+	"\anode_id\x18\x02 \x01(\tR\x06nodeId\"\x8c\a\n" +
 	"\fSubscription\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x1d\n" +
@@ -2837,7 +3032,15 @@ const file_crocell_v1_core_proto_rawDesc = "" +
 	"\x05nodes\x18\x0e \x03(\v2\x10.crocell.v1.NodeR\x05nodes\x124\n" +
 	"\arouting\x18\x0f \x01(\v2\x1a.crocell.v1.RoutingProfileR\arouting\x12\x1d\n" +
 	"\n" +
-	"user_agent\x18\x10 \x01(\tR\tuserAgent\"\xf5\x01\n" +
+	"user_agent\x18\x10 \x01(\tR\tuserAgent\x12?\n" +
+	"\aheaders\x18\x11 \x03(\v2%.crocell.v1.Subscription.HeadersEntryR\aheaders\x12:\n" +
+	"\frouting_mode\x18\x12 \x01(\x0e2\x17.crocell.v1.RoutingModeR\vroutingMode\x12+\n" +
+	"\x05rules\x18\x13 \x03(\v2\x15.crocell.v1.RouteRuleR\x05rules\x12:\n" +
+	"\ffinal_action\x18\x14 \x01(\x0e2\x17.crocell.v1.RouteActionR\vfinalAction\x12!\n" +
+	"\frules_edited\x18\x15 \x01(\bR\vrulesEdited\x1a:\n" +
+	"\fHeadersEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xf5\x01\n" +
 	"\x04Node\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
@@ -2854,13 +3057,23 @@ const file_crocell_v1_core_proto_rawDesc = "" +
 	"\x16AddSubscriptionRequest\x12\x10\n" +
 	"\x03url\x18\x01 \x01(\tR\x03url\",\n" +
 	"\x1aRefreshSubscriptionRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"r\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\xfc\x01\n" +
 	"\x19UpdateSubscriptionRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x10\n" +
 	"\x03url\x18\x03 \x01(\tR\x03url\x12\x1d\n" +
 	"\n" +
-	"user_agent\x18\x04 \x01(\tR\tuserAgent\"+\n" +
+	"user_agent\x18\x04 \x01(\tR\tuserAgent\x12L\n" +
+	"\aheaders\x18\x05 \x03(\v22.crocell.v1.UpdateSubscriptionRequest.HeadersEntryR\aheaders\x1a:\n" +
+	"\fHeadersEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xdd\x01\n" +
+	"\x1dSetSubscriptionRoutingRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12+\n" +
+	"\x04mode\x18\x02 \x01(\x0e2\x17.crocell.v1.RoutingModeR\x04mode\x12\x16\n" +
+	"\x06edited\x18\x03 \x01(\bR\x06edited\x12+\n" +
+	"\x05rules\x18\x04 \x03(\v2\x15.crocell.v1.RouteRuleR\x05rules\x12:\n" +
+	"\ffinal_action\x18\x05 \x01(\x0e2\x17.crocell.v1.RouteActionR\vfinalAction\"+\n" +
 	"\x19RemoveSubscriptionRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"\x1c\n" +
 	"\x1aRemoveSubscriptionResponse\" \n" +
@@ -2959,7 +3172,13 @@ const file_crocell_v1_core_proto_rawDesc = "" +
 	"\x1bCONNECTION_STATE_CONNECTING\x10\x02\x12\x1e\n" +
 	"\x1aCONNECTION_STATE_CONNECTED\x10\x03\x12\"\n" +
 	"\x1eCONNECTION_STATE_DISCONNECTING\x10\x04\x12\x1b\n" +
-	"\x17CONNECTION_STATE_FAILED\x10\x05*~\n" +
+	"\x17CONNECTION_STATE_FAILED\x10\x05*\xa7\x01\n" +
+	"\vRoutingMode\x12\x1c\n" +
+	"\x18ROUTING_MODE_UNSPECIFIED\x10\x00\x12\x16\n" +
+	"\x12ROUTING_MODE_UNION\x10\x01\x12!\n" +
+	"\x1dROUTING_MODE_DIFFERENCE_RIGHT\x10\x02\x12 \n" +
+	"\x1cROUTING_MODE_DIFFERENCE_LEFT\x10\x03\x12\x1d\n" +
+	"\x19ROUTING_MODE_INTERSECTION\x10\x04*~\n" +
 	"\rWhitelistHint\x12\x1e\n" +
 	"\x1aWHITELIST_HINT_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13WHITELIST_HINT_WEAK\x10\x01\x12\x19\n" +
@@ -2992,7 +3211,7 @@ const file_crocell_v1_core_proto_rawDesc = "" +
 	"\x17RULE_KIND_DOMAIN_SUFFIX\x10\x05\x12\x15\n" +
 	"\x11RULE_KIND_IP_CIDR\x10\x06\x12\x15\n" +
 	"\x11RULE_KIND_GEOSITE\x10\a\x12\x13\n" +
-	"\x0fRULE_KIND_GEOIP\x10\b2\xf1\v\n" +
+	"\x0fRULE_KIND_GEOIP\x10\b2\xd0\f\n" +
 	"\x04Core\x12=\n" +
 	"\tGetStatus\x12\x1c.crocell.v1.GetStatusRequest\x1a\x12.crocell.v1.Status\x12C\n" +
 	"\vWatchStatus\x12\x1e.crocell.v1.WatchStatusRequest\x1a\x12.crocell.v1.Status0\x01\x129\n" +
@@ -3004,7 +3223,8 @@ const file_crocell_v1_core_proto_rawDesc = "" +
 	"\x11ListSubscriptions\x12$.crocell.v1.ListSubscriptionsRequest\x1a%.crocell.v1.ListSubscriptionsResponse\x12O\n" +
 	"\x0fAddSubscription\x12\".crocell.v1.AddSubscriptionRequest\x1a\x18.crocell.v1.Subscription\x12W\n" +
 	"\x13RefreshSubscription\x12&.crocell.v1.RefreshSubscriptionRequest\x1a\x18.crocell.v1.Subscription\x12U\n" +
-	"\x12UpdateSubscription\x12%.crocell.v1.UpdateSubscriptionRequest\x1a\x18.crocell.v1.Subscription\x12c\n" +
+	"\x12UpdateSubscription\x12%.crocell.v1.UpdateSubscriptionRequest\x1a\x18.crocell.v1.Subscription\x12]\n" +
+	"\x16SetSubscriptionRouting\x12).crocell.v1.SetSubscriptionRoutingRequest\x1a\x18.crocell.v1.Subscription\x12c\n" +
 	"\x12RemoveSubscription\x12%.crocell.v1.RemoveSubscriptionRequest\x1a&.crocell.v1.RemoveSubscriptionResponse\x12r\n" +
 	"\x17RefreshAllSubscriptions\x12*.crocell.v1.RefreshAllSubscriptionsRequest\x1a+.crocell.v1.RefreshAllSubscriptionsResponse\x12F\n" +
 	"\n" +
@@ -3031,132 +3251,146 @@ func file_crocell_v1_core_proto_rawDescGZIP() []byte {
 	return file_crocell_v1_core_proto_rawDescData
 }
 
-var file_crocell_v1_core_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
-var file_crocell_v1_core_proto_msgTypes = make([]protoimpl.MessageInfo, 39)
+var file_crocell_v1_core_proto_enumTypes = make([]protoimpl.EnumInfo, 7)
+var file_crocell_v1_core_proto_msgTypes = make([]protoimpl.MessageInfo, 42)
 var file_crocell_v1_core_proto_goTypes = []any{
 	(ConnectionState)(0),                    // 0: crocell.v1.ConnectionState
-	(WhitelistHint)(0),                      // 1: crocell.v1.WhitelistHint
-	(Verdict)(0),                            // 2: crocell.v1.Verdict
-	(TunnelMode)(0),                         // 3: crocell.v1.TunnelMode
-	(RouteAction)(0),                        // 4: crocell.v1.RouteAction
-	(RuleKind)(0),                           // 5: crocell.v1.RuleKind
-	(*Status)(nil),                          // 6: crocell.v1.Status
-	(*FavoriteNode)(nil),                    // 7: crocell.v1.FavoriteNode
-	(*Traffic)(nil),                         // 8: crocell.v1.Traffic
-	(*GetStatusRequest)(nil),                // 9: crocell.v1.GetStatusRequest
-	(*WatchStatusRequest)(nil),              // 10: crocell.v1.WatchStatusRequest
-	(*ConnectRequest)(nil),                  // 11: crocell.v1.ConnectRequest
-	(*DisconnectRequest)(nil),               // 12: crocell.v1.DisconnectRequest
-	(*SelectNodeRequest)(nil),               // 13: crocell.v1.SelectNodeRequest
-	(*Subscription)(nil),                    // 14: crocell.v1.Subscription
-	(*Node)(nil),                            // 15: crocell.v1.Node
-	(*ListSubscriptionsRequest)(nil),        // 16: crocell.v1.ListSubscriptionsRequest
-	(*ListSubscriptionsResponse)(nil),       // 17: crocell.v1.ListSubscriptionsResponse
-	(*AddSubscriptionRequest)(nil),          // 18: crocell.v1.AddSubscriptionRequest
-	(*RefreshSubscriptionRequest)(nil),      // 19: crocell.v1.RefreshSubscriptionRequest
-	(*UpdateSubscriptionRequest)(nil),       // 20: crocell.v1.UpdateSubscriptionRequest
-	(*RemoveSubscriptionRequest)(nil),       // 21: crocell.v1.RemoveSubscriptionRequest
-	(*RemoveSubscriptionResponse)(nil),      // 22: crocell.v1.RemoveSubscriptionResponse
-	(*RefreshAllSubscriptionsRequest)(nil),  // 23: crocell.v1.RefreshAllSubscriptionsRequest
-	(*RefreshAllSubscriptionsResponse)(nil), // 24: crocell.v1.RefreshAllSubscriptionsResponse
-	(*RefreshFailure)(nil),                  // 25: crocell.v1.RefreshFailure
-	(*ProbeNodesRequest)(nil),               // 26: crocell.v1.ProbeNodesRequest
-	(*ProbeResult)(nil),                     // 27: crocell.v1.ProbeResult
-	(*RouteRule)(nil),                       // 28: crocell.v1.RouteRule
-	(*RoutingProfile)(nil),                  // 29: crocell.v1.RoutingProfile
-	(*ReadRoutingRequest)(nil),              // 30: crocell.v1.ReadRoutingRequest
-	(*DnsSettings)(nil),                     // 31: crocell.v1.DnsSettings
-	(*GeoSettings)(nil),                     // 32: crocell.v1.GeoSettings
-	(*Settings)(nil),                        // 33: crocell.v1.Settings
-	(*GetSettingsRequest)(nil),              // 34: crocell.v1.GetSettingsRequest
-	(*ListProcessesRequest)(nil),            // 35: crocell.v1.ListProcessesRequest
-	(*Process)(nil),                         // 36: crocell.v1.Process
-	(*ListProcessesResponse)(nil),           // 37: crocell.v1.ListProcessesResponse
-	(*GetLogsRequest)(nil),                  // 38: crocell.v1.GetLogsRequest
-	(*Logs)(nil),                            // 39: crocell.v1.Logs
-	(*ShutdownRequest)(nil),                 // 40: crocell.v1.ShutdownRequest
-	(*ShutdownResponse)(nil),                // 41: crocell.v1.ShutdownResponse
-	(*GetGeoInfoRequest)(nil),               // 42: crocell.v1.GetGeoInfoRequest
-	(*UpdateGeoRequest)(nil),                // 43: crocell.v1.UpdateGeoRequest
-	(*GeoInfo)(nil),                         // 44: crocell.v1.GeoInfo
-	(*timestamppb.Timestamp)(nil),           // 45: google.protobuf.Timestamp
+	(RoutingMode)(0),                        // 1: crocell.v1.RoutingMode
+	(WhitelistHint)(0),                      // 2: crocell.v1.WhitelistHint
+	(Verdict)(0),                            // 3: crocell.v1.Verdict
+	(TunnelMode)(0),                         // 4: crocell.v1.TunnelMode
+	(RouteAction)(0),                        // 5: crocell.v1.RouteAction
+	(RuleKind)(0),                           // 6: crocell.v1.RuleKind
+	(*Status)(nil),                          // 7: crocell.v1.Status
+	(*FavoriteNode)(nil),                    // 8: crocell.v1.FavoriteNode
+	(*Traffic)(nil),                         // 9: crocell.v1.Traffic
+	(*GetStatusRequest)(nil),                // 10: crocell.v1.GetStatusRequest
+	(*WatchStatusRequest)(nil),              // 11: crocell.v1.WatchStatusRequest
+	(*ConnectRequest)(nil),                  // 12: crocell.v1.ConnectRequest
+	(*DisconnectRequest)(nil),               // 13: crocell.v1.DisconnectRequest
+	(*SelectNodeRequest)(nil),               // 14: crocell.v1.SelectNodeRequest
+	(*Subscription)(nil),                    // 15: crocell.v1.Subscription
+	(*Node)(nil),                            // 16: crocell.v1.Node
+	(*ListSubscriptionsRequest)(nil),        // 17: crocell.v1.ListSubscriptionsRequest
+	(*ListSubscriptionsResponse)(nil),       // 18: crocell.v1.ListSubscriptionsResponse
+	(*AddSubscriptionRequest)(nil),          // 19: crocell.v1.AddSubscriptionRequest
+	(*RefreshSubscriptionRequest)(nil),      // 20: crocell.v1.RefreshSubscriptionRequest
+	(*UpdateSubscriptionRequest)(nil),       // 21: crocell.v1.UpdateSubscriptionRequest
+	(*SetSubscriptionRoutingRequest)(nil),   // 22: crocell.v1.SetSubscriptionRoutingRequest
+	(*RemoveSubscriptionRequest)(nil),       // 23: crocell.v1.RemoveSubscriptionRequest
+	(*RemoveSubscriptionResponse)(nil),      // 24: crocell.v1.RemoveSubscriptionResponse
+	(*RefreshAllSubscriptionsRequest)(nil),  // 25: crocell.v1.RefreshAllSubscriptionsRequest
+	(*RefreshAllSubscriptionsResponse)(nil), // 26: crocell.v1.RefreshAllSubscriptionsResponse
+	(*RefreshFailure)(nil),                  // 27: crocell.v1.RefreshFailure
+	(*ProbeNodesRequest)(nil),               // 28: crocell.v1.ProbeNodesRequest
+	(*ProbeResult)(nil),                     // 29: crocell.v1.ProbeResult
+	(*RouteRule)(nil),                       // 30: crocell.v1.RouteRule
+	(*RoutingProfile)(nil),                  // 31: crocell.v1.RoutingProfile
+	(*ReadRoutingRequest)(nil),              // 32: crocell.v1.ReadRoutingRequest
+	(*DnsSettings)(nil),                     // 33: crocell.v1.DnsSettings
+	(*GeoSettings)(nil),                     // 34: crocell.v1.GeoSettings
+	(*Settings)(nil),                        // 35: crocell.v1.Settings
+	(*GetSettingsRequest)(nil),              // 36: crocell.v1.GetSettingsRequest
+	(*ListProcessesRequest)(nil),            // 37: crocell.v1.ListProcessesRequest
+	(*Process)(nil),                         // 38: crocell.v1.Process
+	(*ListProcessesResponse)(nil),           // 39: crocell.v1.ListProcessesResponse
+	(*GetLogsRequest)(nil),                  // 40: crocell.v1.GetLogsRequest
+	(*Logs)(nil),                            // 41: crocell.v1.Logs
+	(*ShutdownRequest)(nil),                 // 42: crocell.v1.ShutdownRequest
+	(*ShutdownResponse)(nil),                // 43: crocell.v1.ShutdownResponse
+	(*GetGeoInfoRequest)(nil),               // 44: crocell.v1.GetGeoInfoRequest
+	(*UpdateGeoRequest)(nil),                // 45: crocell.v1.UpdateGeoRequest
+	(*GeoInfo)(nil),                         // 46: crocell.v1.GeoInfo
+	nil,                                     // 47: crocell.v1.Subscription.HeadersEntry
+	nil,                                     // 48: crocell.v1.UpdateSubscriptionRequest.HeadersEntry
+	(*timestamppb.Timestamp)(nil),           // 49: google.protobuf.Timestamp
 }
 var file_crocell_v1_core_proto_depIdxs = []int32{
 	0,  // 0: crocell.v1.Status.state:type_name -> crocell.v1.ConnectionState
-	45, // 1: crocell.v1.Status.connected_since:type_name -> google.protobuf.Timestamp
-	8,  // 2: crocell.v1.Status.traffic:type_name -> crocell.v1.Traffic
-	3,  // 3: crocell.v1.Status.tunnel_mode:type_name -> crocell.v1.TunnelMode
-	27, // 4: crocell.v1.Status.live_check:type_name -> crocell.v1.ProbeResult
-	7,  // 5: crocell.v1.Status.favorites:type_name -> crocell.v1.FavoriteNode
-	45, // 6: crocell.v1.Subscription.expire:type_name -> google.protobuf.Timestamp
-	45, // 7: crocell.v1.Subscription.fetched_at:type_name -> google.protobuf.Timestamp
-	15, // 8: crocell.v1.Subscription.nodes:type_name -> crocell.v1.Node
-	29, // 9: crocell.v1.Subscription.routing:type_name -> crocell.v1.RoutingProfile
-	27, // 10: crocell.v1.Node.last_probe:type_name -> crocell.v1.ProbeResult
-	1,  // 11: crocell.v1.Node.whitelist:type_name -> crocell.v1.WhitelistHint
-	14, // 12: crocell.v1.ListSubscriptionsResponse.subscriptions:type_name -> crocell.v1.Subscription
-	25, // 13: crocell.v1.RefreshAllSubscriptionsResponse.failed:type_name -> crocell.v1.RefreshFailure
-	45, // 14: crocell.v1.ProbeResult.probed_at:type_name -> google.protobuf.Timestamp
-	2,  // 15: crocell.v1.ProbeResult.verdict:type_name -> crocell.v1.Verdict
-	5,  // 16: crocell.v1.RouteRule.kind:type_name -> crocell.v1.RuleKind
-	4,  // 17: crocell.v1.RouteRule.action:type_name -> crocell.v1.RouteAction
-	28, // 18: crocell.v1.RoutingProfile.rules:type_name -> crocell.v1.RouteRule
-	4,  // 19: crocell.v1.RoutingProfile.final_action:type_name -> crocell.v1.RouteAction
-	31, // 20: crocell.v1.RoutingProfile.dns:type_name -> crocell.v1.DnsSettings
-	32, // 21: crocell.v1.RoutingProfile.geo:type_name -> crocell.v1.GeoSettings
-	3,  // 22: crocell.v1.Settings.tunnel_mode:type_name -> crocell.v1.TunnelMode
-	28, // 23: crocell.v1.Settings.rules:type_name -> crocell.v1.RouteRule
-	4,  // 24: crocell.v1.Settings.final_action:type_name -> crocell.v1.RouteAction
-	31, // 25: crocell.v1.Settings.dns:type_name -> crocell.v1.DnsSettings
-	32, // 26: crocell.v1.Settings.geo:type_name -> crocell.v1.GeoSettings
-	36, // 27: crocell.v1.ListProcessesResponse.processes:type_name -> crocell.v1.Process
-	45, // 28: crocell.v1.GeoInfo.geoip_updated:type_name -> google.protobuf.Timestamp
-	45, // 29: crocell.v1.GeoInfo.geosite_updated:type_name -> google.protobuf.Timestamp
-	9,  // 30: crocell.v1.Core.GetStatus:input_type -> crocell.v1.GetStatusRequest
-	10, // 31: crocell.v1.Core.WatchStatus:input_type -> crocell.v1.WatchStatusRequest
-	11, // 32: crocell.v1.Core.Connect:input_type -> crocell.v1.ConnectRequest
-	12, // 33: crocell.v1.Core.Disconnect:input_type -> crocell.v1.DisconnectRequest
-	13, // 34: crocell.v1.Core.SelectNode:input_type -> crocell.v1.SelectNodeRequest
-	16, // 35: crocell.v1.Core.ListSubscriptions:input_type -> crocell.v1.ListSubscriptionsRequest
-	18, // 36: crocell.v1.Core.AddSubscription:input_type -> crocell.v1.AddSubscriptionRequest
-	19, // 37: crocell.v1.Core.RefreshSubscription:input_type -> crocell.v1.RefreshSubscriptionRequest
-	20, // 38: crocell.v1.Core.UpdateSubscription:input_type -> crocell.v1.UpdateSubscriptionRequest
-	21, // 39: crocell.v1.Core.RemoveSubscription:input_type -> crocell.v1.RemoveSubscriptionRequest
-	23, // 40: crocell.v1.Core.RefreshAllSubscriptions:input_type -> crocell.v1.RefreshAllSubscriptionsRequest
-	26, // 41: crocell.v1.Core.ProbeNodes:input_type -> crocell.v1.ProbeNodesRequest
-	34, // 42: crocell.v1.Core.GetSettings:input_type -> crocell.v1.GetSettingsRequest
-	33, // 43: crocell.v1.Core.UpdateSettings:input_type -> crocell.v1.Settings
-	30, // 44: crocell.v1.Core.ReadRouting:input_type -> crocell.v1.ReadRoutingRequest
-	35, // 45: crocell.v1.Core.ListProcesses:input_type -> crocell.v1.ListProcessesRequest
-	42, // 46: crocell.v1.Core.GetGeoInfo:input_type -> crocell.v1.GetGeoInfoRequest
-	43, // 47: crocell.v1.Core.UpdateGeo:input_type -> crocell.v1.UpdateGeoRequest
-	38, // 48: crocell.v1.Core.GetLogs:input_type -> crocell.v1.GetLogsRequest
-	40, // 49: crocell.v1.Core.Shutdown:input_type -> crocell.v1.ShutdownRequest
-	6,  // 50: crocell.v1.Core.GetStatus:output_type -> crocell.v1.Status
-	6,  // 51: crocell.v1.Core.WatchStatus:output_type -> crocell.v1.Status
-	6,  // 52: crocell.v1.Core.Connect:output_type -> crocell.v1.Status
-	6,  // 53: crocell.v1.Core.Disconnect:output_type -> crocell.v1.Status
-	6,  // 54: crocell.v1.Core.SelectNode:output_type -> crocell.v1.Status
-	17, // 55: crocell.v1.Core.ListSubscriptions:output_type -> crocell.v1.ListSubscriptionsResponse
-	14, // 56: crocell.v1.Core.AddSubscription:output_type -> crocell.v1.Subscription
-	14, // 57: crocell.v1.Core.RefreshSubscription:output_type -> crocell.v1.Subscription
-	14, // 58: crocell.v1.Core.UpdateSubscription:output_type -> crocell.v1.Subscription
-	22, // 59: crocell.v1.Core.RemoveSubscription:output_type -> crocell.v1.RemoveSubscriptionResponse
-	24, // 60: crocell.v1.Core.RefreshAllSubscriptions:output_type -> crocell.v1.RefreshAllSubscriptionsResponse
-	27, // 61: crocell.v1.Core.ProbeNodes:output_type -> crocell.v1.ProbeResult
-	33, // 62: crocell.v1.Core.GetSettings:output_type -> crocell.v1.Settings
-	33, // 63: crocell.v1.Core.UpdateSettings:output_type -> crocell.v1.Settings
-	29, // 64: crocell.v1.Core.ReadRouting:output_type -> crocell.v1.RoutingProfile
-	37, // 65: crocell.v1.Core.ListProcesses:output_type -> crocell.v1.ListProcessesResponse
-	44, // 66: crocell.v1.Core.GetGeoInfo:output_type -> crocell.v1.GeoInfo
-	44, // 67: crocell.v1.Core.UpdateGeo:output_type -> crocell.v1.GeoInfo
-	39, // 68: crocell.v1.Core.GetLogs:output_type -> crocell.v1.Logs
-	41, // 69: crocell.v1.Core.Shutdown:output_type -> crocell.v1.ShutdownResponse
-	50, // [50:70] is the sub-list for method output_type
-	30, // [30:50] is the sub-list for method input_type
-	30, // [30:30] is the sub-list for extension type_name
-	30, // [30:30] is the sub-list for extension extendee
-	0,  // [0:30] is the sub-list for field type_name
+	49, // 1: crocell.v1.Status.connected_since:type_name -> google.protobuf.Timestamp
+	9,  // 2: crocell.v1.Status.traffic:type_name -> crocell.v1.Traffic
+	4,  // 3: crocell.v1.Status.tunnel_mode:type_name -> crocell.v1.TunnelMode
+	29, // 4: crocell.v1.Status.live_check:type_name -> crocell.v1.ProbeResult
+	8,  // 5: crocell.v1.Status.favorites:type_name -> crocell.v1.FavoriteNode
+	49, // 6: crocell.v1.Subscription.expire:type_name -> google.protobuf.Timestamp
+	49, // 7: crocell.v1.Subscription.fetched_at:type_name -> google.protobuf.Timestamp
+	16, // 8: crocell.v1.Subscription.nodes:type_name -> crocell.v1.Node
+	31, // 9: crocell.v1.Subscription.routing:type_name -> crocell.v1.RoutingProfile
+	47, // 10: crocell.v1.Subscription.headers:type_name -> crocell.v1.Subscription.HeadersEntry
+	1,  // 11: crocell.v1.Subscription.routing_mode:type_name -> crocell.v1.RoutingMode
+	30, // 12: crocell.v1.Subscription.rules:type_name -> crocell.v1.RouteRule
+	5,  // 13: crocell.v1.Subscription.final_action:type_name -> crocell.v1.RouteAction
+	29, // 14: crocell.v1.Node.last_probe:type_name -> crocell.v1.ProbeResult
+	2,  // 15: crocell.v1.Node.whitelist:type_name -> crocell.v1.WhitelistHint
+	15, // 16: crocell.v1.ListSubscriptionsResponse.subscriptions:type_name -> crocell.v1.Subscription
+	48, // 17: crocell.v1.UpdateSubscriptionRequest.headers:type_name -> crocell.v1.UpdateSubscriptionRequest.HeadersEntry
+	1,  // 18: crocell.v1.SetSubscriptionRoutingRequest.mode:type_name -> crocell.v1.RoutingMode
+	30, // 19: crocell.v1.SetSubscriptionRoutingRequest.rules:type_name -> crocell.v1.RouteRule
+	5,  // 20: crocell.v1.SetSubscriptionRoutingRequest.final_action:type_name -> crocell.v1.RouteAction
+	27, // 21: crocell.v1.RefreshAllSubscriptionsResponse.failed:type_name -> crocell.v1.RefreshFailure
+	49, // 22: crocell.v1.ProbeResult.probed_at:type_name -> google.protobuf.Timestamp
+	3,  // 23: crocell.v1.ProbeResult.verdict:type_name -> crocell.v1.Verdict
+	6,  // 24: crocell.v1.RouteRule.kind:type_name -> crocell.v1.RuleKind
+	5,  // 25: crocell.v1.RouteRule.action:type_name -> crocell.v1.RouteAction
+	30, // 26: crocell.v1.RoutingProfile.rules:type_name -> crocell.v1.RouteRule
+	5,  // 27: crocell.v1.RoutingProfile.final_action:type_name -> crocell.v1.RouteAction
+	33, // 28: crocell.v1.RoutingProfile.dns:type_name -> crocell.v1.DnsSettings
+	34, // 29: crocell.v1.RoutingProfile.geo:type_name -> crocell.v1.GeoSettings
+	4,  // 30: crocell.v1.Settings.tunnel_mode:type_name -> crocell.v1.TunnelMode
+	30, // 31: crocell.v1.Settings.rules:type_name -> crocell.v1.RouteRule
+	5,  // 32: crocell.v1.Settings.final_action:type_name -> crocell.v1.RouteAction
+	33, // 33: crocell.v1.Settings.dns:type_name -> crocell.v1.DnsSettings
+	34, // 34: crocell.v1.Settings.geo:type_name -> crocell.v1.GeoSettings
+	38, // 35: crocell.v1.ListProcessesResponse.processes:type_name -> crocell.v1.Process
+	49, // 36: crocell.v1.GeoInfo.geoip_updated:type_name -> google.protobuf.Timestamp
+	49, // 37: crocell.v1.GeoInfo.geosite_updated:type_name -> google.protobuf.Timestamp
+	10, // 38: crocell.v1.Core.GetStatus:input_type -> crocell.v1.GetStatusRequest
+	11, // 39: crocell.v1.Core.WatchStatus:input_type -> crocell.v1.WatchStatusRequest
+	12, // 40: crocell.v1.Core.Connect:input_type -> crocell.v1.ConnectRequest
+	13, // 41: crocell.v1.Core.Disconnect:input_type -> crocell.v1.DisconnectRequest
+	14, // 42: crocell.v1.Core.SelectNode:input_type -> crocell.v1.SelectNodeRequest
+	17, // 43: crocell.v1.Core.ListSubscriptions:input_type -> crocell.v1.ListSubscriptionsRequest
+	19, // 44: crocell.v1.Core.AddSubscription:input_type -> crocell.v1.AddSubscriptionRequest
+	20, // 45: crocell.v1.Core.RefreshSubscription:input_type -> crocell.v1.RefreshSubscriptionRequest
+	21, // 46: crocell.v1.Core.UpdateSubscription:input_type -> crocell.v1.UpdateSubscriptionRequest
+	22, // 47: crocell.v1.Core.SetSubscriptionRouting:input_type -> crocell.v1.SetSubscriptionRoutingRequest
+	23, // 48: crocell.v1.Core.RemoveSubscription:input_type -> crocell.v1.RemoveSubscriptionRequest
+	25, // 49: crocell.v1.Core.RefreshAllSubscriptions:input_type -> crocell.v1.RefreshAllSubscriptionsRequest
+	28, // 50: crocell.v1.Core.ProbeNodes:input_type -> crocell.v1.ProbeNodesRequest
+	36, // 51: crocell.v1.Core.GetSettings:input_type -> crocell.v1.GetSettingsRequest
+	35, // 52: crocell.v1.Core.UpdateSettings:input_type -> crocell.v1.Settings
+	32, // 53: crocell.v1.Core.ReadRouting:input_type -> crocell.v1.ReadRoutingRequest
+	37, // 54: crocell.v1.Core.ListProcesses:input_type -> crocell.v1.ListProcessesRequest
+	44, // 55: crocell.v1.Core.GetGeoInfo:input_type -> crocell.v1.GetGeoInfoRequest
+	45, // 56: crocell.v1.Core.UpdateGeo:input_type -> crocell.v1.UpdateGeoRequest
+	40, // 57: crocell.v1.Core.GetLogs:input_type -> crocell.v1.GetLogsRequest
+	42, // 58: crocell.v1.Core.Shutdown:input_type -> crocell.v1.ShutdownRequest
+	7,  // 59: crocell.v1.Core.GetStatus:output_type -> crocell.v1.Status
+	7,  // 60: crocell.v1.Core.WatchStatus:output_type -> crocell.v1.Status
+	7,  // 61: crocell.v1.Core.Connect:output_type -> crocell.v1.Status
+	7,  // 62: crocell.v1.Core.Disconnect:output_type -> crocell.v1.Status
+	7,  // 63: crocell.v1.Core.SelectNode:output_type -> crocell.v1.Status
+	18, // 64: crocell.v1.Core.ListSubscriptions:output_type -> crocell.v1.ListSubscriptionsResponse
+	15, // 65: crocell.v1.Core.AddSubscription:output_type -> crocell.v1.Subscription
+	15, // 66: crocell.v1.Core.RefreshSubscription:output_type -> crocell.v1.Subscription
+	15, // 67: crocell.v1.Core.UpdateSubscription:output_type -> crocell.v1.Subscription
+	15, // 68: crocell.v1.Core.SetSubscriptionRouting:output_type -> crocell.v1.Subscription
+	24, // 69: crocell.v1.Core.RemoveSubscription:output_type -> crocell.v1.RemoveSubscriptionResponse
+	26, // 70: crocell.v1.Core.RefreshAllSubscriptions:output_type -> crocell.v1.RefreshAllSubscriptionsResponse
+	29, // 71: crocell.v1.Core.ProbeNodes:output_type -> crocell.v1.ProbeResult
+	35, // 72: crocell.v1.Core.GetSettings:output_type -> crocell.v1.Settings
+	35, // 73: crocell.v1.Core.UpdateSettings:output_type -> crocell.v1.Settings
+	31, // 74: crocell.v1.Core.ReadRouting:output_type -> crocell.v1.RoutingProfile
+	39, // 75: crocell.v1.Core.ListProcesses:output_type -> crocell.v1.ListProcessesResponse
+	46, // 76: crocell.v1.Core.GetGeoInfo:output_type -> crocell.v1.GeoInfo
+	46, // 77: crocell.v1.Core.UpdateGeo:output_type -> crocell.v1.GeoInfo
+	41, // 78: crocell.v1.Core.GetLogs:output_type -> crocell.v1.Logs
+	43, // 79: crocell.v1.Core.Shutdown:output_type -> crocell.v1.ShutdownResponse
+	59, // [59:80] is the sub-list for method output_type
+	38, // [38:59] is the sub-list for method input_type
+	38, // [38:38] is the sub-list for extension type_name
+	38, // [38:38] is the sub-list for extension extendee
+	0,  // [0:38] is the sub-list for field type_name
 }
 
 func init() { file_crocell_v1_core_proto_init() }
@@ -3169,8 +3403,8 @@ func file_crocell_v1_core_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_crocell_v1_core_proto_rawDesc), len(file_crocell_v1_core_proto_rawDesc)),
-			NumEnums:      6,
-			NumMessages:   39,
+			NumEnums:      7,
+			NumMessages:   42,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

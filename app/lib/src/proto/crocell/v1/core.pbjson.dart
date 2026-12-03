@@ -35,6 +35,25 @@ final $typed_data.Uint8List connectionStateDescriptor = $convert.base64Decode(
     'RUNUSU5HEAISHgoaQ09OTkVDVElPTl9TVEFURV9DT05ORUNURUQQAxIiCh5DT05ORUNUSU9OX1'
     'NUQVRFX0RJU0NPTk5FQ1RJTkcQBBIbChdDT05ORUNUSU9OX1NUQVRFX0ZBSUxFRBAF');
 
+@$core.Deprecated('Use routingModeDescriptor instead')
+const RoutingMode$json = {
+  '1': 'RoutingMode',
+  '2': [
+    {'1': 'ROUTING_MODE_UNSPECIFIED', '2': 0},
+    {'1': 'ROUTING_MODE_UNION', '2': 1},
+    {'1': 'ROUTING_MODE_DIFFERENCE_RIGHT', '2': 2},
+    {'1': 'ROUTING_MODE_DIFFERENCE_LEFT', '2': 3},
+    {'1': 'ROUTING_MODE_INTERSECTION', '2': 4},
+  ],
+};
+
+/// Descriptor for `RoutingMode`. Decode as a `google.protobuf.EnumDescriptorProto`.
+final $typed_data.Uint8List routingModeDescriptor = $convert.base64Decode(
+    'CgtSb3V0aW5nTW9kZRIcChhST1VUSU5HX01PREVfVU5TUEVDSUZJRUQQABIWChJST1VUSU5HX0'
+    '1PREVfVU5JT04QARIhCh1ST1VUSU5HX01PREVfRElGRkVSRU5DRV9SSUdIVBACEiAKHFJPVVRJ'
+    'TkdfTU9ERV9ESUZGRVJFTkNFX0xFRlQQAxIdChlST1VUSU5HX01PREVfSU5URVJTRUNUSU9OEA'
+    'Q=');
+
 @$core.Deprecated('Use whitelistHintDescriptor instead')
 const WhitelistHint$json = {
   '1': 'WhitelistHint',
@@ -355,7 +374,51 @@ const Subscription$json = {
       '10': 'routing'
     },
     {'1': 'user_agent', '3': 16, '4': 1, '5': 9, '10': 'userAgent'},
+    {
+      '1': 'headers',
+      '3': 17,
+      '4': 3,
+      '5': 11,
+      '6': '.crocell.v1.Subscription.HeadersEntry',
+      '10': 'headers'
+    },
+    {
+      '1': 'routing_mode',
+      '3': 18,
+      '4': 1,
+      '5': 14,
+      '6': '.crocell.v1.RoutingMode',
+      '10': 'routingMode'
+    },
+    {
+      '1': 'rules',
+      '3': 19,
+      '4': 3,
+      '5': 11,
+      '6': '.crocell.v1.RouteRule',
+      '10': 'rules'
+    },
+    {
+      '1': 'final_action',
+      '3': 20,
+      '4': 1,
+      '5': 14,
+      '6': '.crocell.v1.RouteAction',
+      '10': 'finalAction'
+    },
+    {'1': 'rules_edited', '3': 21, '4': 1, '5': 8, '10': 'rulesEdited'},
   ],
+  '3': [Subscription_HeadersEntry$json],
+};
+
+@$core.Deprecated('Use subscriptionDescriptor instead')
+const Subscription_HeadersEntry$json = {
+  '1': 'HeadersEntry',
+  '2': [
+    {'1': 'key', '3': 1, '4': 1, '5': 9, '10': 'key'},
+    {'1': 'value', '3': 2, '4': 1, '5': 9, '10': 'value'},
+  ],
+  '7': {'7': true},
 };
 
 /// Descriptor for `Subscription`. Decode as a `google.protobuf.DescriptorProto`.
@@ -370,7 +433,13 @@ final $typed_data.Uint8List subscriptionDescriptor = $convert.base64Decode(
     'lSCGFubm91bmNlEjkKCmZldGNoZWRfYXQYDSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0'
     'YW1wUglmZXRjaGVkQXQSJgoFbm9kZXMYDiADKAsyEC5jcm9jZWxsLnYxLk5vZGVSBW5vZGVzEj'
     'QKB3JvdXRpbmcYDyABKAsyGi5jcm9jZWxsLnYxLlJvdXRpbmdQcm9maWxlUgdyb3V0aW5nEh0K'
-    'CnVzZXJfYWdlbnQYECABKAlSCXVzZXJBZ2VudA==');
+    'CnVzZXJfYWdlbnQYECABKAlSCXVzZXJBZ2VudBI/CgdoZWFkZXJzGBEgAygLMiUuY3JvY2VsbC'
+    '52MS5TdWJzY3JpcHRpb24uSGVhZGVyc0VudHJ5UgdoZWFkZXJzEjoKDHJvdXRpbmdfbW9kZRgS'
+    'IAEoDjIXLmNyb2NlbGwudjEuUm91dGluZ01vZGVSC3JvdXRpbmdNb2RlEisKBXJ1bGVzGBMgAy'
+    'gLMhUuY3JvY2VsbC52MS5Sb3V0ZVJ1bGVSBXJ1bGVzEjoKDGZpbmFsX2FjdGlvbhgUIAEoDjIX'
+    'LmNyb2NlbGwudjEuUm91dGVBY3Rpb25SC2ZpbmFsQWN0aW9uEiEKDHJ1bGVzX2VkaXRlZBgVIA'
+    'EoCFILcnVsZXNFZGl0ZWQaOgoMSGVhZGVyc0VudHJ5EhAKA2tleRgBIAEoCVIDa2V5EhQKBXZh'
+    'bHVlGAIgASgJUgV2YWx1ZToCOAE=');
 
 @$core.Deprecated('Use nodeDescriptor instead')
 const Node$json = {
@@ -472,14 +541,75 @@ const UpdateSubscriptionRequest$json = {
     {'1': 'title', '3': 2, '4': 1, '5': 9, '10': 'title'},
     {'1': 'url', '3': 3, '4': 1, '5': 9, '10': 'url'},
     {'1': 'user_agent', '3': 4, '4': 1, '5': 9, '10': 'userAgent'},
+    {
+      '1': 'headers',
+      '3': 5,
+      '4': 3,
+      '5': 11,
+      '6': '.crocell.v1.UpdateSubscriptionRequest.HeadersEntry',
+      '10': 'headers'
+    },
   ],
+  '3': [UpdateSubscriptionRequest_HeadersEntry$json],
+};
+
+@$core.Deprecated('Use updateSubscriptionRequestDescriptor instead')
+const UpdateSubscriptionRequest_HeadersEntry$json = {
+  '1': 'HeadersEntry',
+  '2': [
+    {'1': 'key', '3': 1, '4': 1, '5': 9, '10': 'key'},
+    {'1': 'value', '3': 2, '4': 1, '5': 9, '10': 'value'},
+  ],
+  '7': {'7': true},
 };
 
 /// Descriptor for `UpdateSubscriptionRequest`. Decode as a `google.protobuf.DescriptorProto`.
 final $typed_data.Uint8List updateSubscriptionRequestDescriptor = $convert.base64Decode(
     'ChlVcGRhdGVTdWJzY3JpcHRpb25SZXF1ZXN0Eg4KAmlkGAEgASgJUgJpZBIUCgV0aXRsZRgCIA'
     'EoCVIFdGl0bGUSEAoDdXJsGAMgASgJUgN1cmwSHQoKdXNlcl9hZ2VudBgEIAEoCVIJdXNlckFn'
-    'ZW50');
+    'ZW50EkwKB2hlYWRlcnMYBSADKAsyMi5jcm9jZWxsLnYxLlVwZGF0ZVN1YnNjcmlwdGlvblJlcX'
+    'Vlc3QuSGVhZGVyc0VudHJ5UgdoZWFkZXJzGjoKDEhlYWRlcnNFbnRyeRIQCgNrZXkYASABKAlS'
+    'A2tleRIUCgV2YWx1ZRgCIAEoCVIFdmFsdWU6AjgB');
+
+@$core.Deprecated('Use setSubscriptionRoutingRequestDescriptor instead')
+const SetSubscriptionRoutingRequest$json = {
+  '1': 'SetSubscriptionRoutingRequest',
+  '2': [
+    {'1': 'id', '3': 1, '4': 1, '5': 9, '10': 'id'},
+    {
+      '1': 'mode',
+      '3': 2,
+      '4': 1,
+      '5': 14,
+      '6': '.crocell.v1.RoutingMode',
+      '10': 'mode'
+    },
+    {'1': 'edited', '3': 3, '4': 1, '5': 8, '10': 'edited'},
+    {
+      '1': 'rules',
+      '3': 4,
+      '4': 3,
+      '5': 11,
+      '6': '.crocell.v1.RouteRule',
+      '10': 'rules'
+    },
+    {
+      '1': 'final_action',
+      '3': 5,
+      '4': 1,
+      '5': 14,
+      '6': '.crocell.v1.RouteAction',
+      '10': 'finalAction'
+    },
+  ],
+};
+
+/// Descriptor for `SetSubscriptionRoutingRequest`. Decode as a `google.protobuf.DescriptorProto`.
+final $typed_data.Uint8List setSubscriptionRoutingRequestDescriptor = $convert.base64Decode(
+    'Ch1TZXRTdWJzY3JpcHRpb25Sb3V0aW5nUmVxdWVzdBIOCgJpZBgBIAEoCVICaWQSKwoEbW9kZR'
+    'gCIAEoDjIXLmNyb2NlbGwudjEuUm91dGluZ01vZGVSBG1vZGUSFgoGZWRpdGVkGAMgASgIUgZl'
+    'ZGl0ZWQSKwoFcnVsZXMYBCADKAsyFS5jcm9jZWxsLnYxLlJvdXRlUnVsZVIFcnVsZXMSOgoMZm'
+    'luYWxfYWN0aW9uGAUgASgOMhcuY3JvY2VsbC52MS5Sb3V0ZUFjdGlvblILZmluYWxBY3Rpb24=');
 
 @$core.Deprecated('Use removeSubscriptionRequestDescriptor instead')
 const RemoveSubscriptionRequest$json = {

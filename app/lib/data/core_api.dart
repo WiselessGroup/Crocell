@@ -23,7 +23,16 @@ abstract interface class CoreApi {
 
   /// "Edit": an empty [url] keeps the link, an empty [userAgent] means the
   /// default one. A new link or User-Agent is fetched before anything changes.
-  Future<Subscription> updateSubscription(String id, {required String title, String url = '', String userAgent = ''});
+  Future<Subscription> updateSubscription(String id, {required String title, String url = '', String userAgent = '', Map<String, String> headers = const {}});
+  /// The subscription's own rules and how they meet the global ones. With
+  /// [edited] off the provider's profile applies again.
+  Future<Subscription> setSubscriptionRouting(
+    String id,
+    RoutingMode mode, {
+    bool edited = false,
+    List<RouteRule> rules = const [],
+    RouteAction finalAction = RouteAction.ROUTE_ACTION_UNSPECIFIED,
+  });
   Future<void> removeSubscription(String id);
   Future<RefreshAllSubscriptionsResponse> refreshAllSubscriptions();
 
@@ -172,9 +181,20 @@ class GrpcCoreApi implements CoreApi {
       _call(() => _client.refreshSubscription(RefreshSubscriptionRequest(id: id)));
 
   @override
-  Future<Subscription> updateSubscription(String id, {required String title, String url = '', String userAgent = ''}) =>
+  Future<Subscription> updateSubscription(String id, {required String title, String url = '', String userAgent = '', Map<String, String> headers = const {}}) =>
       _call(() => _client.updateSubscription(
-          UpdateSubscriptionRequest(id: id, title: title, url: url, userAgent: userAgent)));
+          UpdateSubscriptionRequest(id: id, title: title, url: url, userAgent: userAgent, headers: headers.entries)));
+
+  @override
+  Future<Subscription> setSubscriptionRouting(
+    String id,
+    RoutingMode mode, {
+    bool edited = false,
+    List<RouteRule> rules = const [],
+    RouteAction finalAction = RouteAction.ROUTE_ACTION_UNSPECIFIED,
+  }) =>
+      _call(() => _client.setSubscriptionRouting(
+          SetSubscriptionRoutingRequest(id: id, mode: mode, edited: edited, rules: rules, finalAction: finalAction)));
 
   @override
   Future<void> removeSubscription(String id) =>

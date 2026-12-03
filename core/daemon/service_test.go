@@ -93,10 +93,13 @@ type harness struct {
 	diagMu    sync.Mutex
 	diagNodes []string // what each diagnosis was asked to reach
 
-	webMu  sync.Mutex
-	onlyUA string // the provider serves only this User-Agent when set
+	webMu   sync.Mutex
+	onlyUA  string // the provider serves only this User-Agent when set
+	hwid    string // and only with this X-Hwid header when set
+	routing string // the provider's routing profile, sent in a header
 
 	closeService func()
+	svc          *Service
 }
 
 func (h *harness) setCheckErr(err error) {
@@ -118,9 +121,12 @@ func newHarness(t *testing.T, opts ...func(*Config)) *harness {
 			return
 		}
 		h.webMu.Lock()
-		only := h.onlyUA
+		only, hwid := h.onlyUA, h.hwid
+		if h.routing != "" {
+			w.Header().Set("routing", h.routing)
+		}
 		h.webMu.Unlock()
-		if only != "" && r.UserAgent() != only {
+		if only != "" && r.UserAgent() != only || hwid != "" && r.Header.Get("X-Hwid") != hwid {
 			http.Error(w, "not your client", http.StatusForbidden)
 			return
 		}
@@ -165,6 +171,7 @@ func newHarness(t *testing.T, opts ...func(*Config)) *harness {
 		t.Fatal(err)
 	}
 	h.closeService = svc.Close
+	h.svc = svc
 	t.Cleanup(svc.Close) // stops the check loop
 
 	lis := bufconn.Listen(1 << 20)
@@ -996,6 +1003,44 @@ func TestUserAgentIsKeptPerSubscription(t *testing.T) {
 	all, err := h.client.RefreshAllSubscriptions(ctx, &pb.RefreshAllSubscriptionsRequest{})
 	if err != nil || all.Refreshed != 1 {
 		t.Errorf("refresh all: %+v, %v", all, err)
+	}
+}
+
+// Panels like Remnawave can ask for more than a User-Agent: a device id and
+// the like, in headers of their own.
+func TestRequestHeadersAreKeptPerSubscription(t *testing.T) {
+	h := newHarness(t)
+	sub := h.add(t)
+	ctx := context.Background()
+	h.webMu.Lock()
+	h.hwid = "abc-123"
+	h.webMu.Unlock()
+
+	if _, err := h.client.RefreshSubscription(ctx, &pb.RefreshSubscriptionRequest{Id: sub.Id}); err == nil {
+		t.Fatal("a fetch without the header should be refused")
+	}
+	got, err := h.client.UpdateSubscription(ctx, &pb.UpdateSubscriptionRequest{
+		Id: sub.Id, Title: sub.Title, Headers: map[string]string{" x-hwid ": " abc-123 "},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Headers["x-hwid"] != "abc-123" || len(got.Headers) != 1 {
+		t.Errorf("headers: %v", got.Headers)
+	}
+	if _, err := h.client.RefreshSubscription(ctx, &pb.RefreshSubscriptionRequest{Id: sub.Id}); err != nil {
+		t.Errorf("refresh forgot the headers: %v", err)
+	}
+
+	for name, value := range map[string]string{"x hwid": "1", "x-hwid": "1\r\nHost: evil", "": "1"} {
+		_, err := h.client.UpdateSubscription(ctx, &pb.UpdateSubscriptionRequest{Id: sub.Id, Title: sub.Title, Headers: map[string]string{name: value}})
+		if status.Code(err) != codes.InvalidArgument {
+			t.Errorf("header %q: %q should be refused, got %v", name, value, err)
+		}
+	}
+	list, _ := h.client.ListSubscriptions(ctx, &pb.ListSubscriptionsRequest{})
+	if got := list.Subscriptions[0]; got.Headers["x-hwid"] != "abc-123" {
+		t.Errorf("a refused edit changed the headers: %v", got.Headers)
 	}
 }
 

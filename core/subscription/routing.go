@@ -13,8 +13,9 @@ import (
 // shares: happ://routing/onadd/<base64 JSON>, or the same in a
 // subscription's "routing" header. https://www.happ.su/main/dev-docs/routing
 //
-// It is an offer. Nothing here changes a setting: the client shows it and
-// applies what the person agrees to. See ADR-0004.
+// Nothing here changes a setting. A profile from a link is an offer the
+// client shows first (ADR-0004); one that comes with a subscription becomes
+// that subscription's rules (ADR-0005).
 type Routing struct {
 	Name    string `json:"name"`
 	Updated string `json:"updated,omitempty"` // LastUpdated, unix seconds as sent

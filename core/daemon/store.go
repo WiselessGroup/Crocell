@@ -42,9 +42,16 @@ type storedSub struct {
 	Nodes     []storedNode        `json:"nodes"`
 	FetchedAt time.Time           `json:"fetched_at"`
 	// What the person set in "Edit". Name wins over the provider's title,
-	// UserAgent replaces the default one for this subscription only.
-	Name      string `json:"name,omitempty"`
-	UserAgent string `json:"user_agent,omitempty"`
+	// UserAgent replaces the default one for this subscription only, Headers
+	// go with every fetch of it.
+	Name      string            `json:"name,omitempty"`
+	UserAgent string            `json:"user_agent,omitempty"`
+	Headers   map[string]string `json:"headers,omitempty"`
+	// OwnRules is what the person wrote for this subscription. Nil: the
+	// provider's profile (Info.Routing) stands in. RoutingMode says how
+	// they meet the global rules, see subrouting.go.
+	OwnRules    *subRouting `json:"own_rules,omitempty"`
+	RoutingMode string      `json:"routing_mode,omitempty"`
 }
 
 // title is what the subscription is called on screen.

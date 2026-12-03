@@ -77,12 +77,14 @@ class FakeCore implements CoreApi {
   Future<Subscription> refreshSubscription(String id) async => subs.firstWhere((s) => s.id == id);
 
   @override
-  Future<Subscription> updateSubscription(String id, {required String title, String url = '', String userAgent = ''}) async {
-    calls.add('edit $id $title|$url|$userAgent');
+  Future<Subscription> updateSubscription(String id, {required String title, String url = '', String userAgent = '', Map<String, String> headers = const {}}) async {
+    calls.add('edit $id $title|$url|$userAgent${headers.isEmpty ? '' : '|$headers'}');
     final i = subs.indexWhere((s) => s.id == id);
     final sub = subs[i].deepCopy()
       ..title = title.isEmpty ? subs[i].title : title
-      ..userAgent = userAgent;
+      ..userAgent = userAgent
+      ..headers.clear()
+      ..headers.addAll(headers);
     subs = [...subs]..[i] = sub;
     return sub;
   }
@@ -91,6 +93,26 @@ class FakeCore implements CoreApi {
   Future<void> removeSubscription(String id) async {
     calls.add('remove $id');
     subs = subs.where((s) => s.id != id).toList();
+  }
+
+  @override
+  Future<Subscription> setSubscriptionRouting(
+    String id,
+    RoutingMode mode, {
+    bool edited = false,
+    List<RouteRule> rules = const [],
+    RouteAction finalAction = RouteAction.ROUTE_ACTION_UNSPECIFIED,
+  }) async {
+    calls.add('routing $id ${mode.name.replaceFirst('ROUTING_MODE_', '')} ${edited ? [for (final r in rules) r.value].join(',') : 'provider'}');
+    final i = subs.indexWhere((s) => s.id == id);
+    final sub = subs[i].deepCopy()
+      ..routingMode = mode
+      ..rulesEdited = edited
+      ..finalAction = edited ? finalAction : RouteAction.ROUTE_ACTION_UNSPECIFIED
+      ..rules.clear()
+      ..rules.addAll(edited ? rules : subs[i].routing.rules);
+    subs = [...subs]..[i] = sub;
+    return sub;
   }
 
   @override

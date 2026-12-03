@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	neturl "net/url"
 	"strings"
 	"time"
 )
@@ -49,9 +50,9 @@ type Info struct {
 	WebPage        string
 	Support        string
 	Announce       string
-	// Routing is the provider's routing profile, an offer for the person
-	// to accept or not: the "routing" header, a routing link in the body,
-	// Happ's per-app headers.
+	// Routing is the provider's routing profile: the "routing" header, a
+	// routing link in the body, Happ's per-app headers. Its rules are the
+	// subscription's until the person writes their own.
 	Routing *Routing `json:",omitempty"`
 }
 
@@ -79,6 +80,10 @@ const DefaultUserAgent = "Crocell/0.1 (mihomo; clash.meta)"
 type Fetcher struct {
 	Client    *http.Client
 	UserAgent string
+	// Headers go on top of the usual ones, but only to the subscription's
+	// own host: a body may name other links, and those hosts get nothing.
+	Headers map[string]string
+	host    string // of the link Fetch was given
 }
 
 func (f *Fetcher) client() *http.Client {
@@ -95,15 +100,32 @@ func (f *Fetcher) userAgent() string {
 	return DefaultUserAgent
 }
 
-// As returns a fetcher that sends userAgent instead, for the providers that
-// serve a subscription only to their own client. Empty keeps f's.
-func (f *Fetcher) As(userAgent string) *Fetcher {
-	if userAgent == "" {
+// As returns a fetcher that sends userAgent instead and headers on top, for
+// the providers that serve a subscription only to their own client. An
+// empty userAgent keeps f's.
+func (f *Fetcher) As(userAgent string, headers map[string]string) *Fetcher {
+	if userAgent == "" && len(headers) == 0 {
 		return f
 	}
 	g := *f
-	g.UserAgent = userAgent
+	if userAgent != "" {
+		g.UserAgent = userAgent
+	}
+	g.Headers = headers
 	return &g
+}
+
+// CheckHeader reports whether a request header can be sent as written.
+func CheckHeader(name, value string) error {
+	if name == "" || strings.ContainsFunc(name, func(c rune) bool {
+		return c <= ' ' || c >= 0x7f || strings.ContainsRune(`()<>@,;:\"/[]?={}`, c)
+	}) {
+		return fmt.Errorf("subscription: %q is not a header name", name)
+	}
+	if strings.ContainsAny(value, "\r\n\x00") {
+		return fmt.Errorf("subscription: the value of %s has a line break in it", name)
+	}
+	return nil
 }
 
 // IsLink tells a subscription link from text pasted as is: a share link, a
@@ -154,6 +176,13 @@ func (f *Fetcher) Fetch(ctx context.Context, url string) (*Subscription, error) 
 	}
 	if !IsLink(url) {
 		return f.fromText(ctx, url)
+	}
+	if len(f.Headers) > 0 {
+		g := *f
+		if u, err := neturl.Parse(url); err == nil {
+			g.host = u.Host
+		}
+		f = &g
 	}
 	body, header, err := f.get(ctx, url)
 	if err != nil {
@@ -206,6 +235,11 @@ func (f *Fetcher) get(ctx context.Context, url string) ([]byte, http.Header, err
 		return nil, nil, fmt.Errorf("subscription: %w", err)
 	}
 	req.Header.Set("User-Agent", f.userAgent())
+	if f.host != "" && req.URL.Host == f.host {
+		for k, v := range f.Headers {
+			req.Header.Set(k, v)
+		}
+	}
 
 	resp, err := f.client().Do(req)
 	if err != nil {

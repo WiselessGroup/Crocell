@@ -340,3 +340,35 @@ func TestFetchFollowsSubLink(t *testing.T) {
 		t.Errorf("url = %q, %d nodes", sub.URL, len(sub.Nodes))
 	}
 }
+
+// A body can name links on other hosts. The person's headers may carry a
+// device id or a token, so they go to the subscription's own host and nowhere
+// else.
+func TestHeadersStayWithTheSubscriptionHost(t *testing.T) {
+	links := readFixture(t, "links.b64")
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-Hwid") != "" {
+			t.Error("the header went to another host")
+		}
+		_, _ = w.Write(links)
+	}))
+	defer other.Close()
+	clash := strings.Replace(string(readFixture(t, "clash.yaml")), "PROVIDER_URL", other.URL+"/provider", 1)
+	own := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("X-Hwid") != "abc" || r.UserAgent() != "Happ/2.0" {
+			http.Error(w, "not your client", http.StatusForbidden)
+			return
+		}
+		_, _ = w.Write([]byte(clash))
+	}))
+	defer own.Close()
+
+	f := (&Fetcher{}).As("", map[string]string{"X-Hwid": "abc", "User-Agent": "Happ/2.0"})
+	sub, err := f.Fetch(context.Background(), own.URL+"/sub")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(sub.Nodes) != 5 {
+		t.Errorf("got %d nodes, want 1 inline + 4 from the provider", len(sub.Nodes))
+	}
+}

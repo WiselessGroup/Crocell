@@ -157,6 +157,32 @@ void main() {
     await unmount(tester);
   });
 
+  testWidgets('subscription edit: request headers go to the core, a line without a colon does not', (tester) async {
+    final core = await pumpApp(tester, FakeCore(subs: [sampleSubscription()]), size: const Size(1200, 900));
+
+    await tester.tap(find.byTooltip('Изменить подписку'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Дополнительно'));
+    await tester.pumpAndSettle();
+    final field = find.widgetWithText(TextField, 'Заголовки запроса');
+    await tester.enterText(field, 'x-hwid');
+    await tester.tap(find.widgetWithText(FilledButton, 'Сохранить'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Имя: значение». Не разобрать'), findsOneWidget);
+    expect(core.calls.where((c) => c.startsWith('edit')), isEmpty);
+
+    await tester.enterText(field, 'x-hwid: 1a2b\n\nx-device-os: Android');
+    await tester.tap(find.widgetWithText(FilledButton, 'Сохранить'));
+    await tester.pumpAndSettle();
+    expect(core.calls.last, 'edit sub1 WISELESS|||{x-hwid: 1a2b, x-device-os: Android}');
+    expect(find.byType(AlertDialog), findsNothing);
+
+    await tester.tap(find.byTooltip('Изменить подписку'));
+    await tester.pumpAndSettle();
+    expect(find.text('x-hwid: 1a2b\nx-device-os: Android'), findsOneWidget, reason: 'saved headers open with the dialog');
+    await unmount(tester);
+  });
+
   testWidgets('subscription edit: name, link and User-Agent go to the core', (tester) async {
     final core = await pumpApp(tester, FakeCore(subs: [sampleSubscription()]), size: const Size(1200, 900));
 
@@ -577,37 +603,88 @@ void main() {
     await unmount(tester);
   });
 
-  testWidgets('routing: a subscription offers its profile, and "no" applies nothing', (tester) async {
+  testWidgets('subscription rules: the provider\'s profile is not asked about, it is the subscription\'s rules', (tester) async {
+    final profile = ruProfile();
     final core = FakeCore()
-      ..toAdd = (sampleSubscription()..routing = ruProfile(finalAction: RouteAction.ROUTE_ACTION_DIRECT))
-      ..geo = GeoInfo();
-    await pumpApp(tester, core, overrides: [hostProvider.overrideWithValue(const Host(HostKind.android))]);
+      ..toAdd = (sampleSubscription()
+        ..routing = profile
+        ..routingMode = RoutingMode.ROUTING_MODE_UNION
+        ..rules.addAll([for (final r in profile.rules) r.deepCopy()..clearGroup()]));
+    await pumpApp(tester, core, size: const Size(1200, 1400));
     await tester.tap(find.byType(ConnectButton));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'https://sub.example.net/s');
     await tester.tap(find.widgetWithText(FilledButton, 'Добавить'));
     await tester.pumpAndSettle();
+    expect(find.byType(AlertDialog), findsNothing, reason: 'no question after adding');
+    expect(find.textContaining('правил от провайдера: 3'), findsOneWidget, reason: 'said on the first screen');
+    expect(core.settings.rules, isEmpty, reason: 'the global rules are left alone');
 
-    expect(find.textContaining('Их предлагает подписка «WISELESS»'), findsOneWidget);
-    expect(find.text('Всё остальное мимо VPN'), findsOneWidget);
-    final box = tester.widget<CheckboxListTile>(find.widgetWithText(CheckboxListTile, 'Всё остальное мимо VPN'));
-    expect(box.value, isFalse, reason: 'past the VPN only when ticked');
-    await tester.tap(find.text('Не добавлять'));
+    await tester.tap(find.byTooltip('Изменить подписку'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Дополнительно'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Правила подписки…'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Эти правила прислал провайдер'), findsOneWidget);
+    expect(find.text('Напрямую  3'), findsOneWidget);
+    expect(find.text('Вернуть правила провайдера'), findsNothing, reason: 'nothing of the person\'s own yet');
+
+    await tester.tap(find.textContaining('Объединение'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Разность, правая').last);
+    await tester.pumpAndSettle();
+    expect(core.calls.last, 'routing sub1 DIFFERENCE_RIGHT provider', reason: 'a new mode does not make the rules the person\'s');
+
+    await tester.tap(find.text('Через VPN  0'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Добавить в «Через VPN»'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Сайты, адреса или наборы'), 'mine.example');
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Добавить'));
+    await tester.pumpAndSettle();
+    expect(core.calls.last, 'routing sub1 DIFFERENCE_RIGHT category-gov-ru,category-bank-ru,ru.example.bank,mine.example');
     expect(core.settings.rules, isEmpty);
+    expect(find.textContaining('Эти правила прислал провайдер'), findsNothing);
+
+    await tester.tap(find.text('Вернуть правила провайдера'));
+    await tester.pumpAndSettle();
+    expect(core.calls.last, 'routing sub1 DIFFERENCE_RIGHT provider');
+    expect(find.text('Через VPN  0'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('subscription rules: writing them for an old subscription turns them on', (tester) async {
+    // From before 0.9.1: no mode, so the global rules only.
+    final core = await pumpApp(tester, FakeCore(subs: [sampleSubscription()]), size: const Size(1200, 1400));
+    await tester.tap(find.byTooltip('Изменить подписку'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Дополнительно'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Правила подписки…'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Разность, левая'), findsOneWidget);
+
+    await tester.tap(find.text('Напрямую'));
+    await tester.pumpAndSettle();
+    expect(core.calls.last, 'routing sub1 UNION ');
+    expect(find.textContaining('Объединение'), findsOneWidget);
     await unmount(tester);
   });
 
   testWidgets('routing: ticking "everything else" and adding apps on Android', (tester) async {
     final core = FakeCore()
-      ..toAdd = (sampleSubscription()..routing = ruProfile(finalAction: RouteAction.ROUTE_ACTION_DIRECT))
+      ..routing = ruProfile(finalAction: RouteAction.ROUTE_ACTION_DIRECT)
       ..geo = GeoInfo();
     await pumpApp(tester, core, overrides: [hostProvider.overrideWithValue(const Host(HostKind.android))]);
     await tester.tap(find.byType(ConnectButton));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), 'https://sub.example.net/s');
+    await tester.enterText(find.byType(TextField), 'happ://routing/onadd/eyJOYW1lIjoibiJ9');
     await tester.tap(find.widgetWithText(FilledButton, 'Добавить'));
     await tester.pumpAndSettle();
+    final box = tester.widget<CheckboxListTile>(find.widgetWithText(CheckboxListTile, 'Всё остальное мимо VPN'));
+    expect(box.value, isFalse, reason: 'past the VPN only when ticked');
     await tester.tap(find.text('Всё остальное мимо VPN'));
     await tester.pump();
     await tester.tap(find.widgetWithText(FilledButton, 'Добавить 3'));

@@ -75,11 +75,20 @@ class SubscriptionsNotifier extends AsyncNotifier<List<Subscription>> {
     return sub;
   }
 
-  Future<Subscription> edit(String id, {required String title, String url = '', String userAgent = ''}) async {
-    final sub = await _api.updateSubscription(id, title: title, url: url.trim(), userAgent: userAgent);
+  Future<Subscription> edit(String id, {required String title, String url = '', String userAgent = '', Map<String, String> headers = const {}}) async {
+    final sub = await _api.updateSubscription(id, title: title, url: url.trim(), userAgent: userAgent, headers: headers);
     _replace(sub);
     return sub;
   }
+
+  Future<void> setRouting(
+    String id,
+    RoutingMode mode, {
+    bool edited = false,
+    List<RouteRule> rules = const [],
+    RouteAction finalAction = RouteAction.ROUTE_ACTION_UNSPECIFIED,
+  }) async =>
+      _replace(await _api.setSubscriptionRouting(id, mode, edited: edited, rules: rules, finalAction: finalAction));
 
   /// Every subscription with a link. Says which ones did not make it.
   Future<RefreshAllSubscriptionsResponse> refreshAll() async {

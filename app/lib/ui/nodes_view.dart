@@ -10,7 +10,6 @@ import 'add_subscription.dart';
 import 'common.dart';
 import 'edit_subscription.dart';
 import 'format.dart';
-import 'routing_import.dart';
 
 /// Subscriptions and their nodes. Picking a node switches to it right away
 /// when connected, or makes it the one the big button will use.
@@ -239,6 +238,16 @@ class _CollapsedNotifier extends Notifier<Set<String>> {
   void toggle(String id) => state = state.contains(id) ? ({...state}..remove(id)) : {...state, id};
 }
 
+/// Says so when a subscription routes by rules of its own, so a provider's
+/// profile never works unseen. Null when only the global rules apply.
+String? _ownRules(Subscription sub) {
+  final global = sub.routingMode == RoutingMode.ROUTING_MODE_UNSPECIFIED || sub.routingMode == RoutingMode.ROUTING_MODE_DIFFERENCE_LEFT;
+  if (global || sub.rules.isEmpty) return null;
+  return sub.rulesEdited
+      ? tr('своих правил: ${sub.rules.length}', 'own rules: ${sub.rules.length}')
+      : tr('правил от провайдера: ${sub.rules.length}', "provider's rules: ${sub.rules.length}");
+}
+
 class _SubscriptionHeader extends ConsumerWidget {
   const _SubscriptionHeader({required this.sub, required this.shown, required this.folded});
 
@@ -291,7 +300,7 @@ class _SubscriptionHeader extends ConsumerWidget {
                 style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
                 overflow: TextOverflow.ellipsis,
               ),
-              Text([count, ?q].join(' · '), style: theme.textTheme.bodySmall?.copyWith(color: t.muted)),
+              Text([count, ?q, ?_ownRules(sub)].join(' · '), style: theme.textTheme.bodySmall?.copyWith(color: t.muted)),
             ],
           ),
         ),
@@ -309,11 +318,7 @@ class _SubscriptionHeader extends ConsumerWidget {
           visualDensity: VisualDensity.compact,
           tooltip: tr('Обновить подписку', 'Refresh subscription'),
           icon: const Icon(Icons.refresh_rounded),
-          onPressed: () => run(() async {
-            final fresh = await notifier.refresh(sub.id);
-            // A profile the person took, changed by the provider since.
-            if (context.mounted) await offerSubscriptionRouting(context, ref, fresh, refreshed: true);
-          }),
+          onPressed: () => run(() => notifier.refresh(sub.id)),
         ),
         IconButton(
           visualDensity: VisualDensity.compact,

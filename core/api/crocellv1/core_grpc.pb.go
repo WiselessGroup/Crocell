@@ -36,6 +36,7 @@ const (
 	Core_AddSubscription_FullMethodName         = "/crocell.v1.Core/AddSubscription"
 	Core_RefreshSubscription_FullMethodName     = "/crocell.v1.Core/RefreshSubscription"
 	Core_UpdateSubscription_FullMethodName      = "/crocell.v1.Core/UpdateSubscription"
+	Core_SetSubscriptionRouting_FullMethodName  = "/crocell.v1.Core/SetSubscriptionRouting"
 	Core_RemoveSubscription_FullMethodName      = "/crocell.v1.Core/RemoveSubscription"
 	Core_RefreshAllSubscriptions_FullMethodName = "/crocell.v1.Core/RefreshAllSubscriptions"
 	Core_ProbeNodes_FullMethodName              = "/crocell.v1.Core/ProbeNodes"
@@ -64,8 +65,12 @@ type CoreClient interface {
 	ListSubscriptions(ctx context.Context, in *ListSubscriptionsRequest, opts ...grpc.CallOption) (*ListSubscriptionsResponse, error)
 	AddSubscription(ctx context.Context, in *AddSubscriptionRequest, opts ...grpc.CallOption) (*Subscription, error)
 	RefreshSubscription(ctx context.Context, in *RefreshSubscriptionRequest, opts ...grpc.CallOption) (*Subscription, error)
-	// Name, link and User-Agent. A new link or User-Agent is fetched at once.
+	// Name, link, User-Agent and request headers. A new link, User-Agent or
+	// header is fetched at once.
 	UpdateSubscription(ctx context.Context, in *UpdateSubscriptionRequest, opts ...grpc.CallOption) (*Subscription, error)
+	// The subscription's own rules and how they meet the global ones. If
+	// connected to it, applies right away by reconnecting.
+	SetSubscriptionRouting(ctx context.Context, in *SetSubscriptionRoutingRequest, opts ...grpc.CallOption) (*Subscription, error)
 	RemoveSubscription(ctx context.Context, in *RemoveSubscriptionRequest, opts ...grpc.CallOption) (*RemoveSubscriptionResponse, error)
 	// Every subscription with a link. One failing does not stop the rest.
 	RefreshAllSubscriptions(ctx context.Context, in *RefreshAllSubscriptionsRequest, opts ...grpc.CallOption) (*RefreshAllSubscriptionsResponse, error)
@@ -192,6 +197,16 @@ func (c *coreClient) UpdateSubscription(ctx context.Context, in *UpdateSubscript
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Subscription)
 	err := c.cc.Invoke(ctx, Core_UpdateSubscription_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *coreClient) SetSubscriptionRouting(ctx context.Context, in *SetSubscriptionRoutingRequest, opts ...grpc.CallOption) (*Subscription, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Subscription)
+	err := c.cc.Invoke(ctx, Core_SetSubscriptionRouting_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -332,8 +347,12 @@ type CoreServer interface {
 	ListSubscriptions(context.Context, *ListSubscriptionsRequest) (*ListSubscriptionsResponse, error)
 	AddSubscription(context.Context, *AddSubscriptionRequest) (*Subscription, error)
 	RefreshSubscription(context.Context, *RefreshSubscriptionRequest) (*Subscription, error)
-	// Name, link and User-Agent. A new link or User-Agent is fetched at once.
+	// Name, link, User-Agent and request headers. A new link, User-Agent or
+	// header is fetched at once.
 	UpdateSubscription(context.Context, *UpdateSubscriptionRequest) (*Subscription, error)
+	// The subscription's own rules and how they meet the global ones. If
+	// connected to it, applies right away by reconnecting.
+	SetSubscriptionRouting(context.Context, *SetSubscriptionRoutingRequest) (*Subscription, error)
 	RemoveSubscription(context.Context, *RemoveSubscriptionRequest) (*RemoveSubscriptionResponse, error)
 	// Every subscription with a link. One failing does not stop the rest.
 	RefreshAllSubscriptions(context.Context, *RefreshAllSubscriptionsRequest) (*RefreshAllSubscriptionsResponse, error)
@@ -393,6 +412,9 @@ func (UnimplementedCoreServer) RefreshSubscription(context.Context, *RefreshSubs
 }
 func (UnimplementedCoreServer) UpdateSubscription(context.Context, *UpdateSubscriptionRequest) (*Subscription, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateSubscription not implemented")
+}
+func (UnimplementedCoreServer) SetSubscriptionRouting(context.Context, *SetSubscriptionRoutingRequest) (*Subscription, error) {
+	return nil, status.Error(codes.Unimplemented, "method SetSubscriptionRouting not implemented")
 }
 func (UnimplementedCoreServer) RemoveSubscription(context.Context, *RemoveSubscriptionRequest) (*RemoveSubscriptionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RemoveSubscription not implemented")
@@ -599,6 +621,24 @@ func _Core_UpdateSubscription_Handler(srv interface{}, ctx context.Context, dec 
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(CoreServer).UpdateSubscription(ctx, req.(*UpdateSubscriptionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Core_SetSubscriptionRouting_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetSubscriptionRoutingRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CoreServer).SetSubscriptionRouting(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Core_SetSubscriptionRouting_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CoreServer).SetSubscriptionRouting(ctx, req.(*SetSubscriptionRoutingRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -832,6 +872,10 @@ var Core_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateSubscription",
 			Handler:    _Core_UpdateSubscription_Handler,
+		},
+		{
+			MethodName: "SetSubscriptionRouting",
+			Handler:    _Core_SetSubscriptionRouting_Handler,
 		},
 		{
 			MethodName: "RemoveSubscription",

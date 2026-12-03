@@ -27,8 +27,12 @@ service Core {
   rpc ListSubscriptions(ListSubscriptionsRequest) returns (ListSubscriptionsResponse);
   rpc AddSubscription(AddSubscriptionRequest) returns (Subscription);
   rpc RefreshSubscription(RefreshSubscriptionRequest) returns (Subscription);
-  // Name, link and User-Agent. A new link or User-Agent is fetched at once.
+  // Name, link, User-Agent and request headers. A new link, User-Agent or
+  // header is fetched at once.
   rpc UpdateSubscription(UpdateSubscriptionRequest) returns (Subscription);
+  // The subscription's own rules and how they meet the global ones. If
+  // connected to it, applies right away by reconnecting.
+  rpc SetSubscriptionRouting(SetSubscriptionRoutingRequest) returns (Subscription);
   rpc RemoveSubscription(RemoveSubscriptionRequest) returns (RemoveSubscriptionResponse);
   // Every subscription with a link. One failing does not stop the rest.
   rpc RefreshAllSubscriptions(RefreshAllSubscriptionsRequest) returns (RefreshAllSubscriptionsResponse);
@@ -154,11 +158,37 @@ message Subscription {
   string announce = 12;
   google.protobuf.Timestamp fetched_at = 13;
   repeated Node nodes = 14;
-  // The provider's routing profile, if it sends one. Only an offer: the
-  // client asks before adding it to Settings.rules.
+  // The provider's routing profile, if it sends one. Its rules are the
+  // subscription's until the person writes their own. See rules below.
   RoutingProfile routing = 15;
   // Sent instead of the default when fetching this one. Empty: the default.
   string user_agent = 16;
+  // Request headers added to every fetch of this one, for panels that answer
+  // only their own client.
+  map<string, string> headers = 17;
+  RoutingMode routing_mode = 18;
+  // The subscription's own rules, in force while connected to it: what the
+  // person wrote (rules_edited), or else the provider's profile, less what
+  // this device cannot carry out.
+  repeated RouteRule rules = 19;
+  // Everything else. UNSPECIFIED: as the global setting says. Only the
+  // person sets it: a provider's profile never changes where the rest goes.
+  RouteAction final_action = 20;
+  bool rules_edited = 21;
+}
+
+// How a subscription's rules meet the global ones while it is connected.
+// The names are set operations, the global rules on the left and the
+// subscription's on the right. A subscription with no rules of its own
+// runs on the global ones whatever the mode.
+enum RoutingMode {
+  // Added before subscriptions had rules: DIFFERENCE_LEFT until the person
+  // chooses, so an update changes nobody's routing.
+  ROUTING_MODE_UNSPECIFIED = 0;
+  ROUTING_MODE_UNION = 1;            // both, the subscription wins a dispute; new subscriptions start here
+  ROUTING_MODE_DIFFERENCE_RIGHT = 2; // the subscription's only
+  ROUTING_MODE_DIFFERENCE_LEFT = 3;  // the global ones only
+  ROUTING_MODE_INTERSECTION = 4;     // only the rules both have
 }
 
 message Node {
@@ -199,6 +229,17 @@ message UpdateSubscriptionRequest {
   // so a link is only ever replaced whole.
   string url = 3;
   string user_agent = 4;
+  // The whole set: what is not here is no longer sent.
+  map<string, string> headers = 5;
+}
+message SetSubscriptionRoutingRequest {
+  string id = 1;
+  RoutingMode mode = 2;
+  // Set: rules and final_action replace the provider's profile from now on.
+  // Unset: the profile applies again, rules and final_action are ignored.
+  bool edited = 3;
+  repeated RouteRule rules = 4;
+  RouteAction final_action = 5;
 }
 message RemoveSubscriptionRequest {
   string id = 1;

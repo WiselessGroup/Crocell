@@ -47,6 +47,40 @@ class ConnectionState extends $pb.ProtobufEnum {
   const ConnectionState._(super.value, super.name);
 }
 
+/// How a subscription's rules meet the global ones while it is connected.
+/// The names are set operations, the global rules on the left and the
+/// subscription's on the right. A subscription with no rules of its own
+/// runs on the global ones whatever the mode.
+class RoutingMode extends $pb.ProtobufEnum {
+  /// Added before subscriptions had rules: DIFFERENCE_LEFT until the person
+  /// chooses, so an update changes nobody's routing.
+  static const RoutingMode ROUTING_MODE_UNSPECIFIED =
+      RoutingMode._(0, _omitEnumNames ? '' : 'ROUTING_MODE_UNSPECIFIED');
+  static const RoutingMode ROUTING_MODE_UNION =
+      RoutingMode._(1, _omitEnumNames ? '' : 'ROUTING_MODE_UNION');
+  static const RoutingMode ROUTING_MODE_DIFFERENCE_RIGHT =
+      RoutingMode._(2, _omitEnumNames ? '' : 'ROUTING_MODE_DIFFERENCE_RIGHT');
+  static const RoutingMode ROUTING_MODE_DIFFERENCE_LEFT =
+      RoutingMode._(3, _omitEnumNames ? '' : 'ROUTING_MODE_DIFFERENCE_LEFT');
+  static const RoutingMode ROUTING_MODE_INTERSECTION =
+      RoutingMode._(4, _omitEnumNames ? '' : 'ROUTING_MODE_INTERSECTION');
+
+  static const $core.List<RoutingMode> values = <RoutingMode>[
+    ROUTING_MODE_UNSPECIFIED,
+    ROUTING_MODE_UNION,
+    ROUTING_MODE_DIFFERENCE_RIGHT,
+    ROUTING_MODE_DIFFERENCE_LEFT,
+    ROUTING_MODE_INTERSECTION,
+  ];
+
+  static final $core.List<RoutingMode?> _byValue =
+      $pb.ProtobufEnum.$_initByValueList(values, 4);
+  static RoutingMode? valueOf($core.int value) =>
+      value < 0 || value >= _byValue.length ? null : _byValue[value];
+
+  const RoutingMode._(super.value, super.name);
+}
+
 class WhitelistHint extends $pb.ProtobufEnum {
   static const WhitelistHint WHITELIST_HINT_UNSPECIFIED =
       WhitelistHint._(0, _omitEnumNames ? '' : 'WHITELIST_HINT_UNSPECIFIED');

@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"maps"
 	"net"
 	"net/http"
 	"path/filepath"
@@ -642,11 +643,20 @@ func (s *Service) Connect(ctx context.Context, req *pb.ConnectRequest) (*pb.Stat
 	// Geo rules need the files in place: mihomo would otherwise try to fetch
 	// them itself in the middle of Start, with no word to the client.
 	if err == nil {
-		err = s.ensureGeo(ctx, opts.Rules)
+		var fetched bool
+		fetched, err = s.ensureGeo(ctx, opts.Rules)
+		if fetched && err == nil {
+			// Only now can a provider's sets be checked against the databases.
+			s.mu.Lock()
+			if again, _, e := s.engineOptionsLocked(sub, node); e == nil {
+				opts.Rules, opts.Final = again.Rules, again.Final
+			}
+			s.mu.Unlock()
+		}
 	}
 	if err == nil && s.tun != nil {
 		if opts.Tun != nil {
-			err = s.openTun(&opts)
+			err = s.openTun(&opts, sub)
 		} else {
 			err = s.tun.Hold(opts.MixedPort)
 		}
@@ -685,7 +695,8 @@ func (s *Service) Connect(ctx context.Context, req *pb.ConnectRequest) (*pb.Stat
 
 func (s *Service) engineOptionsLocked(sub *storedSub, node storedNode) (engine.Options, pb.TunnelMode, error) {
 	set := s.st.Settings
-	rules, err := engineRules(set.Rules)
+	routed, final := s.routingLocked(sub)
+	rules, err := engineRules(routed)
 	if err != nil {
 		return engine.Options{}, 0, err
 	}
@@ -705,7 +716,7 @@ func (s *Service) engineOptionsLocked(sub *storedSub, node storedNode) (engine.O
 			RealIP:        set.DNS.RealIP,
 		},
 	}
-	if set.Final == "direct" {
+	if final == "direct" {
 		opts.Final = engine.Direct
 	}
 	if opts.MixedPort == 0 {
@@ -743,11 +754,11 @@ func (s *Service) engineOptionsLocked(sub *storedSub, node storedNode) (engine.O
 }
 
 // openTun asks the platform for the interface and gives its fd to the
-// engine. Program rules are read from the settings again: opts no longer
-// has them.
-func (s *Service) openTun(opts *engine.Options) error {
+// engine. Program rules are worked out again: opts no longer has them.
+func (s *Service) openTun(opts *engine.Options, sub *storedSub) error {
 	s.mu.Lock()
-	rules, err := engineRules(s.st.Settings.Rules)
+	routed, _ := s.routingLocked(sub)
+	rules, err := engineRules(routed)
 	s.mu.Unlock()
 	if err != nil {
 		return err
@@ -916,7 +927,7 @@ func (s *Service) AddSubscription(ctx context.Context, req *pb.AddSubscriptionRe
 func (s *Service) fetchAndStore(ctx context.Context, url, name string, old *storedSub) (*pb.Subscription, error) {
 	fetcher := s.fetcher
 	if old != nil {
-		fetcher = fetcher.As(old.UserAgent)
+		fetcher = fetcher.As(old.UserAgent, old.Headers)
 	}
 	fetched, err := fetcher.Fetch(ctx, url)
 	if err != nil {
@@ -937,7 +948,8 @@ func (s *Service) fetchAndStore(ctx context.Context, url, name string, old *stor
 		prev := s.st.Subscriptions[i]
 		// The id stays when the link is replaced: the connection, the
 		// last node and its usage all point at it.
-		stored.ID, stored.Name, stored.UserAgent = prev.ID, old.Name, old.UserAgent
+		stored.ID, stored.Name, stored.UserAgent, stored.Headers = prev.ID, old.Name, old.UserAgent, old.Headers
+		stored.OwnRules, stored.RoutingMode = prev.OwnRules, prev.RoutingMode
 		// Only the https link is kept, so a refresh has no incy:// name to
 		// fall back on: keep the one it had.
 		if stored.Info.Title == "" {
@@ -945,6 +957,7 @@ func (s *Service) fetchAndStore(ctx context.Context, url, name string, old *stor
 		}
 		s.st.Subscriptions[i] = stored
 	} else {
+		stored.RoutingMode = modeUnion
 		s.st.Subscriptions = append(s.st.Subscriptions, stored)
 	}
 	s.forgetUsageLocked(stored.ID, stored.Nodes)
@@ -989,6 +1002,19 @@ func (s *Service) UpdateSubscription(ctx context.Context, req *pb.UpdateSubscrip
 		edited.Name = "" // left as the provider calls it: follow the provider
 	}
 	edited.UserAgent = strings.TrimSpace(req.GetUserAgent())
+	edited.Headers = nil
+	for name, value := range req.GetHeaders() {
+		name, value = strings.TrimSpace(name), strings.TrimSpace(value)
+		if err := subscription.CheckHeader(name, value); err != nil {
+			return nil, status.Error(codes.InvalidArgument, say(
+				"Заголовок «"+name+"» так отправить нельзя: в имени только латинские буквы, цифры и дефис, значение в одну строку.",
+				"The header \""+name+"\" can't be sent like this: letters, digits and hyphens in the name, a one-line value."))
+		}
+		if edited.Headers == nil {
+			edited.Headers = map[string]string{}
+		}
+		edited.Headers[name] = value
+	}
 	url, name := edited.URL, ""
 	if strings.TrimSpace(req.GetUrl()) != "" {
 		var err error
@@ -1007,7 +1033,7 @@ func (s *Service) UpdateSubscription(ctx context.Context, req *pb.UpdateSubscrip
 		}
 	}
 
-	if url != edited.URL || edited.UserAgent != sub.UserAgent {
+	if url != edited.URL || edited.UserAgent != sub.UserAgent || !maps.Equal(edited.Headers, sub.Headers) {
 		return s.fetchAndStore(ctx, url, name, &edited)
 	}
 	s.mu.Lock()
@@ -1220,6 +1246,7 @@ func (s *Service) subToProtoLocked(sub *storedSub) *pb.Subscription {
 		Id:                  sub.ID,
 		Title:               sub.title(),
 		UserAgent:           sub.UserAgent,
+		Headers:             sub.Headers,
 		UrlMasked:           maskURL(sub.URL),
 		Format:              string(sub.Format),
 		UploadBytes:         uint64(sub.Info.Upload),
@@ -1235,6 +1262,7 @@ func (s *Service) subToProtoLocked(sub *storedSub) *pb.Subscription {
 		out.Expire = timestamppb.New(sub.Info.Expire)
 	}
 	out.Routing = routingToProto(sub.Info.Routing)
+	s.routingToSubProto(sub, out)
 	ru := ruMatcher(s.geo.Prefixes("ru"))
 	for _, n := range sub.Nodes {
 		typ, _ := n.Proxy["type"].(string)

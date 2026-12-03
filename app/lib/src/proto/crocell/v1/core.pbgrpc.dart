@@ -93,12 +93,23 @@ class CoreClient extends $grpc.Client {
     return $createUnaryCall(_$refreshSubscription, request, options: options);
   }
 
-  /// Name, link and User-Agent. A new link or User-Agent is fetched at once.
+  /// Name, link, User-Agent and request headers. A new link, User-Agent or
+  /// header is fetched at once.
   $grpc.ResponseFuture<$0.Subscription> updateSubscription(
     $0.UpdateSubscriptionRequest request, {
     $grpc.CallOptions? options,
   }) {
     return $createUnaryCall(_$updateSubscription, request, options: options);
+  }
+
+  /// The subscription's own rules and how they meet the global ones. If
+  /// connected to it, applies right away by reconnecting.
+  $grpc.ResponseFuture<$0.Subscription> setSubscriptionRouting(
+    $0.SetSubscriptionRoutingRequest request, {
+    $grpc.CallOptions? options,
+  }) {
+    return $createUnaryCall(_$setSubscriptionRouting, request,
+        options: options);
   }
 
   $grpc.ResponseFuture<$0.RemoveSubscriptionResponse> removeSubscription(
@@ -239,6 +250,11 @@ class CoreClient extends $grpc.Client {
           '/crocell.v1.Core/UpdateSubscription',
           ($0.UpdateSubscriptionRequest value) => value.writeToBuffer(),
           $0.Subscription.fromBuffer);
+  static final _$setSubscriptionRouting =
+      $grpc.ClientMethod<$0.SetSubscriptionRoutingRequest, $0.Subscription>(
+          '/crocell.v1.Core/SetSubscriptionRouting',
+          ($0.SetSubscriptionRoutingRequest value) => value.writeToBuffer(),
+          $0.Subscription.fromBuffer);
   static final _$removeSubscription = $grpc.ClientMethod<
           $0.RemoveSubscriptionRequest, $0.RemoveSubscriptionResponse>(
       '/crocell.v1.Core/RemoveSubscription',
@@ -370,6 +386,15 @@ abstract class CoreServiceBase extends $grpc.Service {
             false,
             ($core.List<$core.int> value) =>
                 $0.UpdateSubscriptionRequest.fromBuffer(value),
+            ($0.Subscription value) => value.writeToBuffer()));
+    $addMethod(
+        $grpc.ServiceMethod<$0.SetSubscriptionRoutingRequest, $0.Subscription>(
+            'SetSubscriptionRouting',
+            setSubscriptionRouting_Pre,
+            false,
+            false,
+            ($core.List<$core.int> value) =>
+                $0.SetSubscriptionRoutingRequest.fromBuffer(value),
             ($0.Subscription value) => value.writeToBuffer()));
     $addMethod($grpc.ServiceMethod<$0.RemoveSubscriptionRequest,
             $0.RemoveSubscriptionResponse>(
@@ -531,6 +556,15 @@ abstract class CoreServiceBase extends $grpc.Service {
 
   $async.Future<$0.Subscription> updateSubscription(
       $grpc.ServiceCall call, $0.UpdateSubscriptionRequest request);
+
+  $async.Future<$0.Subscription> setSubscriptionRouting_Pre(
+      $grpc.ServiceCall $call,
+      $async.Future<$0.SetSubscriptionRoutingRequest> $request) async {
+    return setSubscriptionRouting($call, await $request);
+  }
+
+  $async.Future<$0.Subscription> setSubscriptionRouting(
+      $grpc.ServiceCall call, $0.SetSubscriptionRoutingRequest request);
 
   $async.Future<$0.RemoveSubscriptionResponse> removeSubscription_Pre(
       $grpc.ServiceCall $call,

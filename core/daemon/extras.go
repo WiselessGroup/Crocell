@@ -64,7 +64,7 @@ func (s *Service) UpdateGeo(ctx context.Context, _ *pb.UpdateGeoRequest) (*pb.Ge
 	s.mu.Lock()
 	conn := s.conn
 	usesGeo := false
-	if rules, err := engineRules(s.st.Settings.Rules); err == nil {
+	if rules, err := engineRules(s.rulesInUseLocked()); err == nil {
 		ip, site := engine.UsesGeo(rules)
 		usesGeo = ip || site
 	}
@@ -183,17 +183,18 @@ func explainGeo(label, src string, err error) error {
 	}
 }
 
-// ensureGeo fetches the geo files before a connect that needs them.
-func (s *Service) ensureGeo(ctx context.Context, rules []engine.Rule) error {
+// ensureGeo fetches the geo files before a connect that needs them, and
+// says whether it had to.
+func (s *Service) ensureGeo(ctx context.Context, rules []engine.Rule) (fetched bool, err error) {
 	needIP, needSite := engine.UsesGeo(rules)
 	missingIP, missingSite := s.geo.Missing()
 	if !(needIP && missingIP) && !(needSite && missingSite) {
-		return nil
+		return false, nil
 	}
 	if err := s.updateGeo(ctx); err != nil {
-		return fmt.Errorf("rules use geosite/geoip, but the databases could not be downloaded: %w", err)
+		return false, fmt.Errorf("rules use geosite/geoip, but the databases could not be downloaded: %w", err)
 	}
-	return nil
+	return true, nil
 }
 
 // ---------- Background work ----------
@@ -230,7 +231,7 @@ func (s *Service) Run(ctx context.Context) {
 func (s *Service) refreshGeoIfStale(ctx context.Context) {
 	s.mu.Lock()
 	hours := s.st.Settings.Geo.UpdateHours
-	rules, err := engineRules(s.st.Settings.Rules)
+	rules, err := engineRules(s.rulesInUseLocked())
 	s.mu.Unlock()
 	if err != nil {
 		return

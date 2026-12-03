@@ -91,10 +91,6 @@ class _AddSubscriptionDialogState extends ConsumerState<_AddSubscriptionDialog> 
       if ((status == null || status.nodeId.isEmpty) && sub.nodes.isNotEmpty) {
         await ref.read(connectionProvider).select(sub.id, sub.nodes.first.id);
       }
-      // Over this dialog, while its ref is still alive; the spinner stops
-      // first, the subscription is in already.
-      if (mounted) setState(() => _busy = false);
-      if (mounted) await offerSubscriptionRouting(context, ref, sub, refreshed: false);
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) setState(() => _error = '$e');

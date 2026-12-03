@@ -7,24 +7,26 @@ import '../data/state.dart';
 import '../host.dart';
 import '../l10n.dart';
 import '../theme.dart';
+import 'routing_panel.dart' show RuleSink;
 
 /// Adds rules to one of the three lists. Three ways in, because people
 /// think of them differently: something they type (a site, an IP, a set),
 /// a program they see running, or a ready-made set from the geo files.
-Future<void> showAddRule(BuildContext context, RouteAction action, String listName) {
+Future<void> showAddRule(BuildContext context, RouteAction action, String listName, {RuleSink? sink}) {
   return showDialog<void>(
     context: context,
-    builder: (_) => _AddRuleDialog(action: action, listName: listName),
+    builder: (_) => _AddRuleDialog(action: action, listName: listName, sink: sink),
   );
 }
 
 enum _Tab { site, program, set }
 
 class _AddRuleDialog extends ConsumerStatefulWidget {
-  const _AddRuleDialog({required this.action, required this.listName});
+  const _AddRuleDialog({required this.action, required this.listName, this.sink});
 
   final RouteAction action;
   final String listName;
+  final RuleSink? sink;
 
   @override
   ConsumerState<_AddRuleDialog> createState() => _AddRuleDialogState();
@@ -83,7 +85,7 @@ class _AddRuleDialogState extends ConsumerState<_AddRuleDialog> {
       _error = null;
     });
     try {
-      await ref.read(settingsProvider.notifier).addRules(rules);
+      await (widget.sink?.add(rules) ?? ref.read(settingsProvider.notifier).addRules(rules));
       if (mounted) Navigator.of(context).pop();
     } catch (e) {
       if (mounted) setState(() => _error = '$e');

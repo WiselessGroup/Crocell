@@ -728,6 +728,11 @@ class Subscription extends $pb.GeneratedMessage {
     $core.Iterable<Node>? nodes,
     RoutingProfile? routing,
     $core.String? userAgent,
+    $core.Iterable<$core.MapEntry<$core.String, $core.String>>? headers,
+    RoutingMode? routingMode,
+    $core.Iterable<RouteRule>? rules,
+    RouteAction? finalAction,
+    $core.bool? rulesEdited,
   }) {
     final result = Subscription._();
     if (id != null) result.id = id;
@@ -747,6 +752,11 @@ class Subscription extends $pb.GeneratedMessage {
     if (nodes != null) result.nodes.addAll(nodes);
     if (routing != null) result.routing = routing;
     if (userAgent != null) result.userAgent = userAgent;
+    if (headers != null) result.headers.addEntries(headers);
+    if (routingMode != null) result.routingMode = routingMode;
+    if (rules != null) result.rules.addAll(rules);
+    if (finalAction != null) result.finalAction = finalAction;
+    if (rulesEdited != null) result.rulesEdited = rulesEdited;
     return result;
   }
 
@@ -790,6 +800,18 @@ class Subscription extends $pb.GeneratedMessage {
     ..aOM<RoutingProfile>(15, _omitFieldNames ? '' : 'routing',
         subBuilder: RoutingProfile.$_createMessage)
     ..aOS(16, _omitFieldNames ? '' : 'userAgent')
+    ..m<$core.String, $core.String>(17, _omitFieldNames ? '' : 'headers',
+        entryClassName: 'Subscription.HeadersEntry',
+        keyFieldType: $pb.PbFieldType.OS,
+        valueFieldType: $pb.PbFieldType.OS,
+        packageName: const $pb.PackageName('crocell.v1'))
+    ..aE<RoutingMode>(18, _omitFieldNames ? '' : 'routingMode',
+        enumValues: RoutingMode.values)
+    ..pPM<RouteRule>(19, _omitFieldNames ? '' : 'rules',
+        subBuilder: RouteRule.$_createMessage)
+    ..aE<RouteAction>(20, _omitFieldNames ? '' : 'finalAction',
+        enumValues: RouteAction.values)
+    ..aOB(21, _omitFieldNames ? '' : 'rulesEdited')
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -940,8 +962,8 @@ class Subscription extends $pb.GeneratedMessage {
   @$pb.TagNumber(14)
   $pb.PbList<Node> get nodes => $_getList(13);
 
-  /// The provider's routing profile, if it sends one. Only an offer: the
-  /// client asks before adding it to Settings.rules.
+  /// The provider's routing profile, if it sends one. Its rules are the
+  /// subscription's until the person writes their own. See rules below.
   @$pb.TagNumber(15)
   RoutingProfile get routing => $_getN(14);
   @$pb.TagNumber(15)
@@ -962,6 +984,46 @@ class Subscription extends $pb.GeneratedMessage {
   $core.bool hasUserAgent() => $_has(15);
   @$pb.TagNumber(16)
   void clearUserAgent() => $_clearField(16);
+
+  /// Request headers added to every fetch of this one, for panels that answer
+  /// only their own client.
+  @$pb.TagNumber(17)
+  $pb.PbMap<$core.String, $core.String> get headers => $_getMap(16);
+
+  @$pb.TagNumber(18)
+  RoutingMode get routingMode => $_getN(17);
+  @$pb.TagNumber(18)
+  set routingMode(RoutingMode value) => $_setField(18, value);
+  @$pb.TagNumber(18)
+  $core.bool hasRoutingMode() => $_has(17);
+  @$pb.TagNumber(18)
+  void clearRoutingMode() => $_clearField(18);
+
+  /// The subscription's own rules, in force while connected to it: what the
+  /// person wrote (rules_edited), or else the provider's profile, less what
+  /// this device cannot carry out.
+  @$pb.TagNumber(19)
+  $pb.PbList<RouteRule> get rules => $_getList(18);
+
+  /// Everything else. UNSPECIFIED: as the global setting says. Only the
+  /// person sets it: a provider's profile never changes where the rest goes.
+  @$pb.TagNumber(20)
+  RouteAction get finalAction => $_getN(19);
+  @$pb.TagNumber(20)
+  set finalAction(RouteAction value) => $_setField(20, value);
+  @$pb.TagNumber(20)
+  $core.bool hasFinalAction() => $_has(19);
+  @$pb.TagNumber(20)
+  void clearFinalAction() => $_clearField(20);
+
+  @$pb.TagNumber(21)
+  $core.bool get rulesEdited => $_getBF(20);
+  @$pb.TagNumber(21)
+  set rulesEdited($core.bool value) => $_setBool(20, value);
+  @$pb.TagNumber(21)
+  $core.bool hasRulesEdited() => $_has(20);
+  @$pb.TagNumber(21)
+  void clearRulesEdited() => $_clearField(21);
 }
 
 class Node extends $pb.GeneratedMessage {
@@ -1336,12 +1398,14 @@ class UpdateSubscriptionRequest extends $pb.GeneratedMessage {
     $core.String? title,
     $core.String? url,
     $core.String? userAgent,
+    $core.Iterable<$core.MapEntry<$core.String, $core.String>>? headers,
   }) {
     final result = UpdateSubscriptionRequest._();
     if (id != null) result.id = id;
     if (title != null) result.title = title;
     if (url != null) result.url = url;
     if (userAgent != null) result.userAgent = userAgent;
+    if (headers != null) result.headers.addEntries(headers);
     return result;
   }
 
@@ -1362,6 +1426,11 @@ class UpdateSubscriptionRequest extends $pb.GeneratedMessage {
     ..aOS(2, _omitFieldNames ? '' : 'title')
     ..aOS(3, _omitFieldNames ? '' : 'url')
     ..aOS(4, _omitFieldNames ? '' : 'userAgent')
+    ..m<$core.String, $core.String>(5, _omitFieldNames ? '' : 'headers',
+        entryClassName: 'UpdateSubscriptionRequest.HeadersEntry',
+        keyFieldType: $pb.PbFieldType.OS,
+        valueFieldType: $pb.PbFieldType.OS,
+        packageName: const $pb.PackageName('crocell.v1'))
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -1428,6 +1497,120 @@ class UpdateSubscriptionRequest extends $pb.GeneratedMessage {
   $core.bool hasUserAgent() => $_has(3);
   @$pb.TagNumber(4)
   void clearUserAgent() => $_clearField(4);
+
+  /// The whole set: what is not here is no longer sent.
+  @$pb.TagNumber(5)
+  $pb.PbMap<$core.String, $core.String> get headers => $_getMap(4);
+}
+
+class SetSubscriptionRoutingRequest extends $pb.GeneratedMessage {
+  factory SetSubscriptionRoutingRequest({
+    $core.String? id,
+    RoutingMode? mode,
+    $core.bool? edited,
+    $core.Iterable<RouteRule>? rules,
+    RouteAction? finalAction,
+  }) {
+    final result = SetSubscriptionRoutingRequest._();
+    if (id != null) result.id = id;
+    if (mode != null) result.mode = mode;
+    if (edited != null) result.edited = edited;
+    if (rules != null) result.rules.addAll(rules);
+    if (finalAction != null) result.finalAction = finalAction;
+    return result;
+  }
+
+  SetSubscriptionRoutingRequest._();
+
+  factory SetSubscriptionRoutingRequest.fromBuffer($core.List<$core.int> data,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SetSubscriptionRoutingRequest()..mergeFromBuffer(data, registry);
+  factory SetSubscriptionRoutingRequest.fromJson($core.String json,
+          [$pb.ExtensionRegistry registry = $pb.ExtensionRegistry.EMPTY]) =>
+      SetSubscriptionRoutingRequest()..mergeFromJson(json, registry);
+
+  static final $pb.BuilderInfo _i = $pb.BuilderInfo(
+      _omitMessageNames ? '' : 'SetSubscriptionRoutingRequest',
+      package: const $pb.PackageName(_omitMessageNames ? '' : 'crocell.v1'),
+      createEmptyInstance: SetSubscriptionRoutingRequest.$_createMessage)
+    ..aOS(1, _omitFieldNames ? '' : 'id')
+    ..aE<RoutingMode>(2, _omitFieldNames ? '' : 'mode',
+        enumValues: RoutingMode.values)
+    ..aOB(3, _omitFieldNames ? '' : 'edited')
+    ..pPM<RouteRule>(4, _omitFieldNames ? '' : 'rules',
+        subBuilder: RouteRule.$_createMessage)
+    ..aE<RouteAction>(5, _omitFieldNames ? '' : 'finalAction',
+        enumValues: RouteAction.values)
+    ..hasRequiredFields = false;
+
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SetSubscriptionRoutingRequest clone() => deepCopy();
+  @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
+  SetSubscriptionRoutingRequest copyWith(
+          void Function(SetSubscriptionRoutingRequest) updates) =>
+      super.copyWith(
+              (message) => updates(message as SetSubscriptionRoutingRequest))
+          as SetSubscriptionRoutingRequest;
+
+  @$core.override
+  $pb.BuilderInfo get info_ => _i;
+
+  @$core.pragma('dart2js:noInline')
+  @$core.Deprecated(
+      'Use SetSubscriptionRoutingRequest() / SetSubscriptionRoutingRequest.new instead')
+  static SetSubscriptionRoutingRequest create() =>
+      SetSubscriptionRoutingRequest._();
+  static $pb.GeneratedMessage $_createMessage() =>
+      SetSubscriptionRoutingRequest._();
+  @$core.override
+  SetSubscriptionRoutingRequest createEmptyInstance() =>
+      SetSubscriptionRoutingRequest._();
+  @$core.pragma('dart2js:noInline')
+  static SetSubscriptionRoutingRequest getDefault() => _defaultInstance ??=
+      $pb.GeneratedMessage.$_defaultFor<SetSubscriptionRoutingRequest>(
+          SetSubscriptionRoutingRequest.$_createMessage);
+  static SetSubscriptionRoutingRequest? _defaultInstance;
+
+  @$pb.TagNumber(1)
+  $core.String get id => $_getSZ(0);
+  @$pb.TagNumber(1)
+  set id($core.String value) => $_setString(0, value);
+  @$pb.TagNumber(1)
+  $core.bool hasId() => $_has(0);
+  @$pb.TagNumber(1)
+  void clearId() => $_clearField(1);
+
+  @$pb.TagNumber(2)
+  RoutingMode get mode => $_getN(1);
+  @$pb.TagNumber(2)
+  set mode(RoutingMode value) => $_setField(2, value);
+  @$pb.TagNumber(2)
+  $core.bool hasMode() => $_has(1);
+  @$pb.TagNumber(2)
+  void clearMode() => $_clearField(2);
+
+  /// Set: rules and final_action replace the provider's profile from now on.
+  /// Unset: the profile applies again, rules and final_action are ignored.
+  @$pb.TagNumber(3)
+  $core.bool get edited => $_getBF(2);
+  @$pb.TagNumber(3)
+  set edited($core.bool value) => $_setBool(2, value);
+  @$pb.TagNumber(3)
+  $core.bool hasEdited() => $_has(2);
+  @$pb.TagNumber(3)
+  void clearEdited() => $_clearField(3);
+
+  @$pb.TagNumber(4)
+  $pb.PbList<RouteRule> get rules => $_getList(3);
+
+  @$pb.TagNumber(5)
+  RouteAction get finalAction => $_getN(4);
+  @$pb.TagNumber(5)
+  set finalAction(RouteAction value) => $_setField(5, value);
+  @$pb.TagNumber(5)
+  $core.bool hasFinalAction() => $_has(4);
+  @$pb.TagNumber(5)
+  void clearFinalAction() => $_clearField(5);
 }
 
 class RemoveSubscriptionRequest extends $pb.GeneratedMessage {
