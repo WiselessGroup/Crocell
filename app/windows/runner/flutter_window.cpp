@@ -34,7 +34,8 @@ bool FlutterWindow::OnCreate() {
 
   // crocell/window: "present" raises the window, for notification clicks and
   // the tray; "setIcon" changes the taskbar icon; "setHideOnClose" keeps the
-  // app in the tray when the window closes.
+  // app in the tray when the window closes; "setAskOnClose" hands the close
+  // button to Dart ("closeRequested"), which then calls "hide" or quits.
   window_channel_ = std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
       flutter_controller_->engine()->messenger(), "crocell/window",
       &flutter::StandardMethodCodec::GetInstance());
@@ -51,6 +52,13 @@ bool FlutterWindow::OnCreate() {
         } else if (call.method_name() == "setHideOnClose") {
           const auto* on = std::get_if<bool>(call.arguments());
           hide_on_close_ = on != nullptr && *on;
+          result->Success();
+        } else if (call.method_name() == "setAskOnClose") {
+          const auto* on = std::get_if<bool>(call.arguments());
+          ask_on_close_ = on != nullptr && *on;
+          result->Success();
+        } else if (call.method_name() == "hide") {
+          ShowWindow(hwnd, SW_HIDE);
           result->Success();
         } else if (call.method_name() == "setIcon") {
           // A PNG, which icon resources may be since Vista. The window owns
@@ -117,6 +125,10 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       flutter_controller_->engine()->ReloadSystemFonts();
       break;
     case WM_CLOSE:
+      if (ask_on_close_ && window_channel_) {
+        window_channel_->InvokeMethod("closeRequested", nullptr);
+        return 0;
+      }
       if (hide_on_close_) {
         ShowWindow(hwnd, SW_HIDE);
         return 0;
@@ -124,7 +136,7 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       break;
     case WM_ENDSESSION:
       // Logging off, or an installer asking the app to close: really close.
-      if (wparam) hide_on_close_ = false;
+      if (wparam) hide_on_close_ = ask_on_close_ = false;
       break;
   }
 

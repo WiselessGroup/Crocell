@@ -36,6 +36,9 @@ class FlutterWindow : public Win32Window {
 
   // Set once the tray icon is up: closing the window then only hides it.
   bool hide_on_close_ = false;
+
+  // Set once Dart listens for "closeRequested": it decides what closing does.
+  bool ask_on_close_ = false;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_

@@ -10,6 +10,7 @@ import '../platform/android.dart';
 import '../platform/autostart.dart';
 import '../service/gnome.dart';
 import '../theme.dart';
+import '../tray/close.dart';
 import '../update/releases.dart';
 import '../version.dart';
 import 'common.dart';
@@ -74,8 +75,12 @@ class SettingsScreen extends ConsumerWidget {
                     _Heading(tr('Базы geosite и geoip', 'Geosite and geoip databases')),
                     const _GeoCard(),
                     const SizedBox(height: 32),
-                    if (ref.watch(autostartProvider) case final autostart?) ...[
-                      _AutostartTile(autostart: autostart),
+                    if (asksOnClose(ref.watch(hostProvider))) ...[
+                      if (ref.watch(autostartProvider) case final autostart?) ...[
+                        _AutostartTile(autostart: autostart),
+                        const SizedBox(height: 12),
+                      ],
+                      CloseActionTile(host: ref.watch(hostProvider)),
                       const SizedBox(height: 32),
                     ],
                     _Advanced(settings: value),

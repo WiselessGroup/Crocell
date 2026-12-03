@@ -14,7 +14,13 @@ struct _MyApplication {
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
 
-// crocell/window: "present" raises the window, for notification clicks.
+static FlMethodChannel* window_channel = nullptr;
+
+// Set once Dart listens for "closeRequested": it decides what closing does.
+static gboolean ask_on_close = FALSE;
+
+// crocell/window: "present" raises the window, for notification clicks;
+// "setAskOnClose" hands the close button to Dart ("closeRequested").
 static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
                              gpointer user_data) {
   GtkWindow* window = GTK_WINDOW(user_data);
@@ -22,10 +28,24 @@ static void window_method_cb(FlMethodChannel* channel, FlMethodCall* call,
   if (g_strcmp0(fl_method_call_get_name(call), "present") == 0) {
     gtk_window_present(window);
     response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
+  } else if (g_strcmp0(fl_method_call_get_name(call), "setAskOnClose") == 0) {
+    FlValue* on = fl_method_call_get_args(call);
+    ask_on_close = on != nullptr && fl_value_get_type(on) == FL_VALUE_TYPE_BOOL &&
+                   fl_value_get_bool(on);
+    response = FL_METHOD_RESPONSE(fl_method_success_response_new(nullptr));
   } else {
     response = FL_METHOD_RESPONSE(fl_method_not_implemented_response_new());
   }
   fl_method_call_respond(call, response, nullptr);
+}
+
+// The close button. Without Dart listening the window closes as usual.
+static gboolean window_delete_cb(GtkWidget* widget, GdkEvent* event,
+                                 gpointer user_data) {
+  if (!ask_on_close) return FALSE;
+  fl_method_channel_invoke_method(window_channel, "closeRequested", nullptr,
+                                  nullptr, nullptr, nullptr);
+  return TRUE;
 }
 
 // Called when first Flutter frame received.
@@ -90,11 +110,13 @@ static void my_application_activate(GApplication* application) {
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
 
   g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
-  FlMethodChannel* window_channel = fl_method_channel_new(
+  window_channel = fl_method_channel_new(
       fl_engine_get_binary_messenger(fl_view_get_engine(view)),
       "crocell/window", FL_METHOD_CODEC(codec));
   fl_method_channel_set_method_call_handler(window_channel, window_method_cb,
                                             window, nullptr);
+  g_signal_connect(window, "delete-event", G_CALLBACK(window_delete_cb),
+                   nullptr);
 
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }

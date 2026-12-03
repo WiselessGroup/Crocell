@@ -16,6 +16,7 @@ import 'notify/alerts.dart';
 import 'quit.dart';
 import 'sysproxy/controller.dart';
 import 'theme.dart';
+import 'tray/close.dart';
 import 'tray/tray.dart';
 import 'ui/home.dart';
 import 'update/how_to_update.dart';
@@ -47,6 +48,8 @@ class CrocellApp extends ConsumerWidget {
     ref.watch(appIconProvider);
     // The icon in the Windows tray or the macOS menu bar.
     ref.watch(trayControllerProvider);
+    // The window's close button asks: stay in the background or quit.
+    ref.watch(closeButtonProvider);
     // Closes the app when the service was told to quit.
     ref.watch(quitOnRequestProvider);
 

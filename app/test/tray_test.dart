@@ -215,6 +215,7 @@ void main() {
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
     expect(find.text('Запускать вместе с Windows'), findsOneWidget);
+    expect(find.text('При закрытии окна'), findsOneWidget);
     await unmount(tester);
   });
 }
