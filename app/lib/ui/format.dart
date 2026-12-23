@@ -108,6 +108,7 @@ String? whyBroken(ProbeResult r) {
       tr('Сеть в порядке, но нода не отвечает. Попробуйте другую.', 'The network is fine, but the node is not responding. Try another one.'),
     Verdict.VERDICT_INTERCEPTED => tr('Провайдер подменяет защищённые соединения. Попробуйте другую ноду или другую сеть.',
         'Your provider tampers with secure connections. Try another node or another network.'),
+    Verdict.VERDICT_NO_TRAFFIC => tr('Трафик подписки закончился.', 'The subscription is out of traffic.'),
     _ => tr('Интернет через VPN не идёт. Попробуйте другую ноду.', "The internet isn't getting through the VPN. Try another node."),
   };
 }
@@ -115,8 +116,17 @@ String? whyBroken(ProbeResult r) {
 String get _cutText =>
     tr('Провайдер обрывает соединения с этой нодой. Попробуйте другую.', 'Your provider cuts connections to this node. Try another one.');
 
-/// Whether another node is the way out. Not when the whole network is down.
-bool anotherNodeHelps(ProbeResult r) => whyBroken(r) != null && r.verdict != Verdict.VERDICT_NO_INTERNET;
+/// Whether another node is the way out. Not when the whole network is down or
+/// the traffic all nodes share is used up.
+bool anotherNodeHelps(ProbeResult r) =>
+    whyBroken(r) != null && r.verdict != Verdict.VERDICT_NO_INTERNET && r.verdict != Verdict.VERDICT_NO_TRAFFIC;
+
+/// Where to write to the provider. The address comes from the provider, so
+/// only kinds a browser, a messenger or a mail client opens.
+Uri? supportOf(Subscription? s) {
+  final uri = Uri.tryParse(s?.support.trim() ?? '');
+  return uri != null && const {'https', 'http', 'tg', 'mailto'}.contains(uri.scheme) ? uri : null;
+}
 
 /// Another VPN or DPI bypasser running alongside, said once, after a failure.
 String? alongside(ProbeResult r) {
@@ -208,12 +218,21 @@ String elapsed(Duration d) {
   return h > 0 ? '$h:${two(m)}:${two(s)}' : '${two(m)}:${two(s)}';
 }
 
-/// "12,3 из 50 ГБ · до 12 декабря", or null when unlimited and endless.
+/// How much of the traffic limit is left, 0 to 1. Null without a limit.
+double? trafficLeft(Subscription s) {
+  if (s.totalBytes <= 0) return null;
+  final total = s.totalBytes.toDouble();
+  return ((total - s.uploadBytes.toDouble() - s.downloadBytes.toDouble()) / total).clamp(0, 1).toDouble();
+}
+
+/// "осталось 38 ГБ из 50 ГБ · до 12 декабря", or null when unlimited and
+/// endless.
 String? quota(Subscription s) {
   final parts = <String>[];
-  if (s.totalBytes > 0) {
-    final used = bytes((s.uploadBytes + s.downloadBytes).toInt()), total = bytes(s.totalBytes.toInt());
-    parts.add(tr('$used из $total', '$used of $total'));
+  final left = trafficLeft(s);
+  if (left != null) {
+    final total = bytes(s.totalBytes.toInt()), rest = bytes(left * s.totalBytes.toDouble());
+    parts.add(left == 0 ? tr('трафик закончился', 'out of traffic') : tr('осталось $rest из $total', '$rest of $total left'));
   }
   if (s.hasExpire()) {
     final d = s.expire.toDateTime().toLocal();

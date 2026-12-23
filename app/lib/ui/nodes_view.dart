@@ -248,6 +248,33 @@ String? _ownRules(Subscription sub) {
       : tr('правил от провайдера: ${sub.rules.length}', "provider's rules: ${sub.rules.length}");
 }
 
+/// What is left of the traffic limit. The line above says it in words.
+class _TrafficBar extends StatelessWidget {
+  const _TrafficBar({required this.left});
+
+  final double left;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ExcludeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.only(top: 5),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 240),
+          child: LinearProgressIndicator(
+            value: left,
+            minHeight: 3,
+            borderRadius: BorderRadius.circular(2),
+            color: left < 0.1 ? scheme.error : scheme.primary,
+            backgroundColor: scheme.onSurface.withValues(alpha: 0.12),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _SubscriptionHeader extends ConsumerWidget {
   const _SubscriptionHeader({required this.sub, required this.shown, required this.folded});
 
@@ -263,6 +290,7 @@ class _SubscriptionHeader extends ConsumerWidget {
     final t = context.tokens;
     final probing = ref.watch(probingProvider).contains(sub.id);
     final q = quota(sub);
+    final left = trafficLeft(sub);
     final notifier = ref.read(subscriptionsProvider.notifier);
 
     Future<void> run(Future<void> Function() action) async {
@@ -301,6 +329,7 @@ class _SubscriptionHeader extends ConsumerWidget {
                 overflow: TextOverflow.ellipsis,
               ),
               Text([count, ?q, ?_ownRules(sub)].join(' · '), style: theme.textTheme.bodySmall?.copyWith(color: t.muted)),
+              if (left != null) _TrafficBar(left: left),
             ],
           ),
         ),

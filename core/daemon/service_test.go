@@ -96,6 +96,9 @@ type harness struct {
 	webMu   sync.Mutex
 	onlyUA  string // the provider serves only this User-Agent when set
 	hwid    string // and only with this X-Hwid header when set
+	links   []byte // the body, when not the sample's
+	info    string // the subscription-userinfo header
+	fetches int
 	routing string // the provider's routing profile, sent in a header
 
 	closeService func()
@@ -122,6 +125,14 @@ func newHarness(t *testing.T, opts ...func(*Config)) *harness {
 		}
 		h.webMu.Lock()
 		only, hwid := h.onlyUA, h.hwid
+		h.fetches++
+		body := links
+		if h.links != nil {
+			body = h.links
+		}
+		if h.info != "" {
+			w.Header().Set("subscription-userinfo", h.info)
+		}
 		if h.routing != "" {
 			w.Header().Set("routing", h.routing)
 		}
@@ -130,7 +141,7 @@ func newHarness(t *testing.T, opts ...func(*Config)) *harness {
 			http.Error(w, "not your client", http.StatusForbidden)
 			return
 		}
-		_, _ = w.Write(links)
+		_, _ = w.Write(body)
 	}))
 	t.Cleanup(web.Close)
 
@@ -161,6 +172,7 @@ func newHarness(t *testing.T, opts ...func(*Config)) *harness {
 		Programs: func() ([]procs.Process, error) {
 			return []procs.Process{{Name: "bash"}, {Name: "sing-box"}}, nil
 		},
+		Direct:         &http.Client{Timeout: 5 * time.Second},
 		ReconnectDelay: 20 * time.Millisecond,
 	}
 	for _, o := range opts {

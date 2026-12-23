@@ -109,6 +109,9 @@ message Status {
   // Kill Switch rules are up and there is no tunnel: the internet is cut off
   // on purpose until the tunnel is back or the person disconnects.
   bool kill_switch_blocking = 15;
+  // Grows each time a subscription is fetched. The service refreshes them by
+  // itself, and this is how a client knows to list them again.
+  uint64 subscriptions_revision = 16;
 }
 
 message FavoriteNode {
@@ -292,6 +295,7 @@ enum Verdict {
   VERDICT_NODE_BLOCKED = 4; // the network works, the node's server is out of reach
   VERDICT_NODE_DOWN = 5;    // the node is reachable and stays silent
   VERDICT_INTERCEPTED = 6;  // foreign sites come with a substituted certificate
+  VERDICT_NO_TRAFFIC = 7;   // the subscription's traffic is used up
 }
 
 // ---------- Settings ----------

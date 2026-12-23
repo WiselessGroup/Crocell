@@ -176,6 +176,14 @@ func (s *store) load() (*state, error) {
 		return nil, fmt.Errorf("daemon: parse state: %w", err)
 	}
 	st.Settings.migrate()
+	for _, sub := range st.Subscriptions {
+		for _, n := range sub.Nodes {
+			// Nodes stored before 0.10 lack it, and pasted ones never refresh.
+			if n.Proxy[subscription.NaiveKey] == true {
+				n.Proxy["max-connections"] = 1
+			}
+		}
+	}
 	return st, nil
 }
 

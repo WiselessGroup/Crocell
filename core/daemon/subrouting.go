@@ -185,7 +185,7 @@ func (s *Service) SetSubscriptionRouting(_ context.Context, req *pb.SetSubscript
 	sub.OwnRules, sub.RoutingMode = own, mode
 	err := s.store.save(s.st)
 	out := s.subToProtoLocked(sub)
-	live := s.conn.state == pb.ConnectionState_CONNECTION_STATE_CONNECTED && s.conn.subID == sub.ID
+	live := s.conn.live() && s.conn.subID == sub.ID
 	s.notifyLocked()
 	s.mu.Unlock()
 	if err != nil {

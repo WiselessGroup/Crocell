@@ -40,6 +40,7 @@ class Status extends $pb.GeneratedMessage {
     $core.String? nodeName,
     $core.bool? quitting,
     $core.bool? killSwitchBlocking,
+    $fixnum.Int64? subscriptionsRevision,
   }) {
     final result = Status._();
     if (state != null) result.state = state;
@@ -58,6 +59,8 @@ class Status extends $pb.GeneratedMessage {
     if (quitting != null) result.quitting = quitting;
     if (killSwitchBlocking != null)
       result.killSwitchBlocking = killSwitchBlocking;
+    if (subscriptionsRevision != null)
+      result.subscriptionsRevision = subscriptionsRevision;
     return result;
   }
 
@@ -95,6 +98,9 @@ class Status extends $pb.GeneratedMessage {
     ..aOS(13, _omitFieldNames ? '' : 'nodeName')
     ..aOB(14, _omitFieldNames ? '' : 'quitting')
     ..aOB(15, _omitFieldNames ? '' : 'killSwitchBlocking')
+    ..a<$fixnum.Int64>(
+        16, _omitFieldNames ? '' : 'subscriptionsRevision', $pb.PbFieldType.OU6,
+        defaultOrMaker: $fixnum.Int64.ZERO)
     ..hasRequiredFields = false;
 
   @$core.Deprecated('See https://github.com/google/protobuf.dart/issues/998.')
@@ -269,6 +275,17 @@ class Status extends $pb.GeneratedMessage {
   $core.bool hasKillSwitchBlocking() => $_has(14);
   @$pb.TagNumber(15)
   void clearKillSwitchBlocking() => $_clearField(15);
+
+  /// Grows each time a subscription is fetched. The service refreshes them by
+  /// itself, and this is how a client knows to list them again.
+  @$pb.TagNumber(16)
+  $fixnum.Int64 get subscriptionsRevision => $_getI64(15);
+  @$pb.TagNumber(16)
+  set subscriptionsRevision($fixnum.Int64 value) => $_setInt64(15, value);
+  @$pb.TagNumber(16)
+  $core.bool hasSubscriptionsRevision() => $_has(15);
+  @$pb.TagNumber(16)
+  void clearSubscriptionsRevision() => $_clearField(16);
 }
 
 class FavoriteNode extends $pb.GeneratedMessage {

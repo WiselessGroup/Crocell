@@ -57,6 +57,7 @@ On a desktop the connection is held by a small system service, so closing or upd
 
 - Takes subscriptions in any shape: `vless://`, `vmess://`, `trojan://`, `ss://`, `hysteria2://`, `tuic://` links, base64 of them, or Clash/mihomo YAML with `proxy-providers`. It figures out the format itself and reads the title, traffic and expiry the provider sends. Wrapped links work too: `sub://` from Shadowrocket and `incy://` from INCY.
 - Takes WireGuard and AmneziaWG too: paste a config, an `awg://` link or a `vpn://` key from AmneziaVPN.
+- Refreshes subscriptions by itself and shows how much traffic is left when the provider sets a limit.
 - Handles VLESS Reality and Vision, XHTTP, Hysteria2 with obfs, and the rest of what mihomo supports.
 - Shows each node as a flag and an exit city after a check, not as a latency number. If the name says Netherlands and the exit says Germany, you'll see that. Nodes that failed their check can be hidden with one switch.
 - Runs as a system proxy (no admin rights, for apps that respect it) or as a TUN tunnel for the whole system. On Android the same choice means the whole phone through the tunnel, or a local proxy for the apps you point at it.
@@ -82,12 +83,12 @@ On a desktop the connection is held by a small system service, so closing or upd
 
 **What does the app connect to on its own?** Here's the whole list:
 
-- the subscription links you added;
+- the subscription links you added, as often as the provider asks, or once a day when it doesn't say, and every 15 minutes after a failed try;
 - Cloudflare's trace page, through the node, to see where that node exits. If you let it pick the node by itself, also every few minutes through each node of the subscription while the tunnel is in use;
 - 64 KB from speed.cloudflare.com, through the node, when you check a subscription and once after connecting. Some providers let small requests through and cut the connection after a few kilobytes; this is how Crocell notices;
-- only when the VPN is connected but the internet doesn't get through: past the tunnel, to vk.com, yandex.ru and gosuslugi.ru (looked up through 77.88.8.8), to 1.1.1.1, and to the node's own server. This is how Crocell tells a dead node from a blocked one or from a mobile network in whitelist mode;
+- only when the VPN is connected but the internet doesn't get through: past the tunnel, to vk.com, yandex.ru and gosuslugi.ru (looked up through 77.88.8.8), to 1.1.1.1, to the node's own server, and to the link of the subscription you are connected to. This is how Crocell tells a dead node from a blocked one or from a mobile network in whitelist mode, and finds out that your traffic ran out or the node got new keys. The subscription is asked again every 10 minutes while the internet is still missing;
 - the DNS servers from Settings, through the tunnel (1.1.1.1 and 8.8.8.8 unless you change them);
-- 77.88.8.8 and 1.1.1.1 directly, to find node addresses and, while Kill Switch has the internet blocked, those of your subscriptions;
+- 77.88.8.8 and 1.1.1.1 directly, to find node addresses and, while the VPN doesn't work or Kill Switch has the internet blocked, those of your subscriptions;
 - GitHub, for the update check and the geosite/geoip databases.
 
 ## How it's built

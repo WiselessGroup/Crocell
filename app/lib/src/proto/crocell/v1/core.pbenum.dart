@@ -121,6 +121,8 @@ class Verdict extends $pb.ProtobufEnum {
       Verdict._(5, _omitEnumNames ? '' : 'VERDICT_NODE_DOWN');
   static const Verdict VERDICT_INTERCEPTED =
       Verdict._(6, _omitEnumNames ? '' : 'VERDICT_INTERCEPTED');
+  static const Verdict VERDICT_NO_TRAFFIC =
+      Verdict._(7, _omitEnumNames ? '' : 'VERDICT_NO_TRAFFIC');
 
   static const $core.List<Verdict> values = <Verdict>[
     VERDICT_UNSPECIFIED,
@@ -130,10 +132,11 @@ class Verdict extends $pb.ProtobufEnum {
     VERDICT_NODE_BLOCKED,
     VERDICT_NODE_DOWN,
     VERDICT_INTERCEPTED,
+    VERDICT_NO_TRAFFIC,
   ];
 
   static final $core.List<Verdict?> _byValue =
-      $pb.ProtobufEnum.$_initByValueList(values, 6);
+      $pb.ProtobufEnum.$_initByValueList(values, 7);
   static Verdict? valueOf($core.int value) =>
       value < 0 || value >= _byValue.length ? null : _byValue[value];
 

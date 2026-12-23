@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../brand/appearance.dart';
 import '../data/core_api.dart';
@@ -101,6 +102,7 @@ class ConnectPanel extends ConsumerWidget {
                       selected: selected,
                       onTap: onOpenNodes,
                       auto: ref.watch(settingsProvider).value?.autoNode ?? false,
+                      runningName: connected ? status?.nodeName ?? '' : '',
                     ),
                   const SizedBox(height: 16),
                   const _ModePicker(),
@@ -185,6 +187,10 @@ class _StatusText extends StatelessWidget {
         final broken = check != null && whyBroken(check) != null;
         final others = check == null ? null : alongside(check);
         final candidate = onWhitelistNetwork(s) ? bestWhitelistNode(subs, s) : null;
+        // Out of traffic: only the provider can help.
+        final support = check?.verdict == Verdict.VERDICT_NO_TRAFFIC
+            ? supportOf(subs.where((x) => x.id == s.subscriptionId).firstOrNull)
+            : null;
         detail = Column(children: [
           detail,
           const SizedBox(height: 4),
@@ -200,7 +206,9 @@ class _StatusText extends StatelessWidget {
           // One action. On a whitelist network it tries the node likeliest
           // to get through; otherwise it opens the list on the phone, where
           // it is a screen away. The wide layout has the list right beside.
-          if (broken && candidate != null)
+          if (broken && support != null)
+            _SupportButton(link: support)
+          else if (broken && candidate != null)
             _TryNodeButton(sub: candidate.sub, node: candidate.node)
           else if (broken && onOpenNodes != null && anotherNodeHelps(check))
             TextButton(onPressed: onOpenNodes, child: Text(tr('Выбрать другую ноду', 'Pick another node'))),
@@ -220,6 +228,33 @@ class _StatusText extends StatelessWidget {
           if (detail != null) ...[const SizedBox(height: 6), detail],
         ],
       ),
+    );
+  }
+}
+
+/// Disconnects first: the browser or the messenger would go through the very
+/// tunnel that is out of traffic.
+class _SupportButton extends ConsumerWidget {
+  const _SupportButton({required this.link});
+
+  final Uri link;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Disconnecting takes this button off the screen; the messenger stays.
+    final messenger = ScaffoldMessenger.of(context);
+    final connection = ref.read(connectionProvider);
+    return TextButton(
+      onPressed: () async {
+        try {
+          await connection.disconnect();
+          if (await launchUrl(link, mode: LaunchMode.externalApplication)) return;
+        } catch (_) {
+          // Said below, with the address to copy.
+        }
+        messenger.showSnackBar(SnackBar(content: SelectableText(tr('Не открылось: $link', "Couldn't open $link"))));
+      },
+      child: Text(tr('Отключить VPN и написать в поддержку', 'Disconnect and contact support'), textAlign: TextAlign.center),
     );
   }
 }
@@ -273,9 +308,12 @@ class _ActionButton extends StatelessWidget {
 }
 
 class _NodeCard extends StatelessWidget {
-  const _NodeCard({required this.selected, required this.onTap, this.auto = false});
+  const _NodeCard({required this.selected, required this.onTap, this.auto = false, this.runningName = ''});
 
   final ({Subscription sub, Node node})? selected;
+
+  /// The node in use when the provider has taken it off the list.
+  final String runningName;
   final VoidCallback? onTap;
   final bool auto;
 
@@ -300,7 +338,11 @@ class _NodeCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      sel == null ? tr('Нода не выбрана', 'No node selected') : displayName(sel.node.name),
+                      sel != null
+                          ? displayName(sel.node.name)
+                          : runningName.isNotEmpty
+                              ? displayName(runningName)
+                              : tr('Нода не выбрана', 'No node selected'),
                       style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
                       overflow: TextOverflow.ellipsis,
                     ),

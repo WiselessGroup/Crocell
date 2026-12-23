@@ -82,6 +82,7 @@ const Verdict$json = {
     {'1': 'VERDICT_NODE_BLOCKED', '2': 4},
     {'1': 'VERDICT_NODE_DOWN', '2': 5},
     {'1': 'VERDICT_INTERCEPTED', '2': 6},
+    {'1': 'VERDICT_NO_TRAFFIC', '2': 7},
   ],
 };
 
@@ -90,7 +91,7 @@ final $typed_data.Uint8List verdictDescriptor = $convert.base64Decode(
     'CgdWZXJkaWN0EhcKE1ZFUkRJQ1RfVU5TUEVDSUZJRUQQABIXChNWRVJESUNUX05PX0lOVEVSTk'
     'VUEAESFQoRVkVSRElDVF9XSElURUxJU1QQAhIPCgtWRVJESUNUX0NVVBADEhgKFFZFUkRJQ1Rf'
     'Tk9ERV9CTE9DS0VEEAQSFQoRVkVSRElDVF9OT0RFX0RPV04QBRIXChNWRVJESUNUX0lOVEVSQ0'
-    'VQVEVEEAY=');
+    'VQVEVEEAYSFgoSVkVSRElDVF9OT19UUkFGRklDEAc=');
 
 @$core.Deprecated('Use tunnelModeDescriptor instead')
 const TunnelMode$json = {
@@ -215,6 +216,13 @@ const Status$json = {
       '5': 8,
       '10': 'killSwitchBlocking'
     },
+    {
+      '1': 'subscriptions_revision',
+      '3': 16,
+      '4': 1,
+      '5': 4,
+      '10': 'subscriptionsRevision'
+    },
   ],
 };
 
@@ -231,7 +239,8 @@ final $typed_data.Uint8List statusDescriptor = $convert.base64Decode(
     'dmVyc2lvbhgLIAEoCVILY29yZVZlcnNpb24SNgoJZmF2b3JpdGVzGAwgAygLMhguY3JvY2VsbC'
     '52MS5GYXZvcml0ZU5vZGVSCWZhdm9yaXRlcxIbCglub2RlX25hbWUYDSABKAlSCG5vZGVOYW1l'
     'EhoKCHF1aXR0aW5nGA4gASgIUghxdWl0dGluZxIwChRraWxsX3N3aXRjaF9ibG9ja2luZxgPIA'
-    'EoCFISa2lsbFN3aXRjaEJsb2NraW5n');
+    'EoCFISa2lsbFN3aXRjaEJsb2NraW5nEjUKFnN1YnNjcmlwdGlvbnNfcmV2aXNpb24YECABKARS'
+    'FXN1YnNjcmlwdGlvbnNSZXZpc2lvbg==');
 
 @$core.Deprecated('Use favoriteNodeDescriptor instead')
 const FavoriteNode$json = {

@@ -70,7 +70,7 @@ func (s *Service) UpdateGeo(ctx context.Context, _ *pb.UpdateGeoRequest) (*pb.Ge
 	}
 	s.mu.Unlock()
 
-	if usesGeo && conn.state == pb.ConnectionState_CONNECTION_STATE_CONNECTED {
+	if usesGeo && conn.live() {
 		s.reconnectSoon()
 	}
 	return s.geoInfo(), nil
@@ -213,6 +213,8 @@ func (s *Service) Run(ctx context.Context) {
 			log.Printf("crocelld: connect on start: %v", err)
 		}
 	}
+
+	go s.keepFresh(ctx)
 
 	check := time.NewTicker(time.Hour)
 	defer check.Stop()

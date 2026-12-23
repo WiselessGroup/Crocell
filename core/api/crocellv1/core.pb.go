@@ -211,6 +211,7 @@ const (
 	Verdict_VERDICT_NODE_BLOCKED Verdict = 4 // the network works, the node's server is out of reach
 	Verdict_VERDICT_NODE_DOWN    Verdict = 5 // the node is reachable and stays silent
 	Verdict_VERDICT_INTERCEPTED  Verdict = 6 // foreign sites come with a substituted certificate
+	Verdict_VERDICT_NO_TRAFFIC   Verdict = 7 // the subscription's traffic is used up
 )
 
 // Enum value maps for Verdict.
@@ -223,6 +224,7 @@ var (
 		4: "VERDICT_NODE_BLOCKED",
 		5: "VERDICT_NODE_DOWN",
 		6: "VERDICT_INTERCEPTED",
+		7: "VERDICT_NO_TRAFFIC",
 	}
 	Verdict_value = map[string]int32{
 		"VERDICT_UNSPECIFIED":  0,
@@ -232,6 +234,7 @@ var (
 		"VERDICT_NODE_BLOCKED": 4,
 		"VERDICT_NODE_DOWN":    5,
 		"VERDICT_INTERCEPTED":  6,
+		"VERDICT_NO_TRAFFIC":   7,
 	}
 )
 
@@ -468,8 +471,11 @@ type Status struct {
 	// Kill Switch rules are up and there is no tunnel: the internet is cut off
 	// on purpose until the tunnel is back or the person disconnects.
 	KillSwitchBlocking bool `protobuf:"varint,15,opt,name=kill_switch_blocking,json=killSwitchBlocking,proto3" json:"kill_switch_blocking,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// Grows each time a subscription is fetched. The service refreshes them by
+	// itself, and this is how a client knows to list them again.
+	SubscriptionsRevision uint64 `protobuf:"varint,16,opt,name=subscriptions_revision,json=subscriptionsRevision,proto3" json:"subscriptions_revision,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *Status) Reset() {
@@ -605,6 +611,13 @@ func (x *Status) GetKillSwitchBlocking() bool {
 		return x.KillSwitchBlocking
 	}
 	return false
+}
+
+func (x *Status) GetSubscriptionsRevision() uint64 {
+	if x != nil {
+		return x.SubscriptionsRevision
+	}
+	return 0
 }
 
 type FavoriteNode struct {
@@ -2971,7 +2984,7 @@ var File_crocell_v1_core_proto protoreflect.FileDescriptor
 const file_crocell_v1_core_proto_rawDesc = "" +
 	"\n" +
 	"\x15crocell/v1/core.proto\x12\n" +
-	"crocell.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf9\x04\n" +
+	"crocell.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xb0\x05\n" +
 	"\x06Status\x121\n" +
 	"\x05state\x18\x01 \x01(\x0e2\x1b.crocell.v1.ConnectionStateR\x05state\x12'\n" +
 	"\x0fsubscription_id\x18\x02 \x01(\tR\x0esubscriptionId\x12\x17\n" +
@@ -2991,7 +3004,8 @@ const file_crocell_v1_core_proto_rawDesc = "" +
 	"\tfavorites\x18\f \x03(\v2\x18.crocell.v1.FavoriteNodeR\tfavorites\x12\x1b\n" +
 	"\tnode_name\x18\r \x01(\tR\bnodeName\x12\x1a\n" +
 	"\bquitting\x18\x0e \x01(\bR\bquitting\x120\n" +
-	"\x14kill_switch_blocking\x18\x0f \x01(\bR\x12killSwitchBlocking\"d\n" +
+	"\x14kill_switch_blocking\x18\x0f \x01(\bR\x12killSwitchBlocking\x125\n" +
+	"\x16subscriptions_revision\x18\x10 \x01(\x04R\x15subscriptionsRevision\"d\n" +
 	"\fFavoriteNode\x12'\n" +
 	"\x0fsubscription_id\x18\x01 \x01(\tR\x0esubscriptionId\x12\x17\n" +
 	"\anode_id\x18\x02 \x01(\tR\x06nodeId\x12\x12\n" +
@@ -3183,7 +3197,7 @@ const file_crocell_v1_core_proto_rawDesc = "" +
 	"\x1aWHITELIST_HINT_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13WHITELIST_HINT_WEAK\x10\x01\x12\x19\n" +
 	"\x15WHITELIST_HINT_LIKELY\x10\x02\x12\x19\n" +
-	"\x15WHITELIST_HINT_MARKED\x10\x03*\xad\x01\n" +
+	"\x15WHITELIST_HINT_MARKED\x10\x03*\xc5\x01\n" +
 	"\aVerdict\x12\x17\n" +
 	"\x13VERDICT_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13VERDICT_NO_INTERNET\x10\x01\x12\x15\n" +
@@ -3191,7 +3205,8 @@ const file_crocell_v1_core_proto_rawDesc = "" +
 	"\vVERDICT_CUT\x10\x03\x12\x18\n" +
 	"\x14VERDICT_NODE_BLOCKED\x10\x04\x12\x15\n" +
 	"\x11VERDICT_NODE_DOWN\x10\x05\x12\x17\n" +
-	"\x13VERDICT_INTERCEPTED\x10\x06*\\\n" +
+	"\x13VERDICT_INTERCEPTED\x10\x06\x12\x16\n" +
+	"\x12VERDICT_NO_TRAFFIC\x10\a*\\\n" +
 	"\n" +
 	"TunnelMode\x12\x1b\n" +
 	"\x17TUNNEL_MODE_UNSPECIFIED\x10\x00\x12\x1c\n" +

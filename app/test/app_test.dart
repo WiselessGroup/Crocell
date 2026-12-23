@@ -16,6 +16,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:crocell/ui/format.dart';
+import 'package:fixnum/fixnum.dart';
 
 import 'support/fake_core.dart';
 
@@ -244,6 +246,61 @@ void main() {
     await tester.pumpAndSettle();
     expect(core.calls.last, 'select n3');
     await unmount(tester);
+  });
+
+  testWidgets('out of traffic: says so and leads to the provider', (tester) async {
+    final sub = sampleSubscription()
+      ..totalBytes = Int64(100)
+      ..downloadBytes = Int64(100)
+      ..support = 'https://t.me/example';
+    final status = connectedTo('n1')..liveCheck = ProbeResult(error: 'probe: EOF', verdict: Verdict.VERDICT_NO_TRAFFIC);
+    await pumpApp(tester, FakeCore(subs: [sub], status: status), size: const Size(1200, 900));
+    expect(find.text('Трафик подписки закончился.'), findsOneWidget);
+    expect(find.text('Отключить VPN и написать в поддержку'), findsOneWidget);
+    expect(find.text('Выбрать другую ноду'), findsNothing);
+    expect(find.textContaining('трафик закончился'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('the list follows a refresh the service made by itself', (tester) async {
+    final gb = Int64(1 << 30);
+    Subscription sub(int left) => sampleSubscription()
+      ..totalBytes = gb * 100
+      ..downloadBytes = gb * (100 - left);
+    final core = await pumpApp(tester, FakeCore(subs: [sub(60)]), size: const Size(1200, 900));
+    expect(find.textContaining('осталось 60 ГБ из 100 ГБ'), findsOneWidget);
+
+    core.subs = [sub(5)];
+    core.push(core.current.deepCopy()..subscriptionsRevision = Int64(1));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('осталось 5.0 ГБ из 100 ГБ'), findsOneWidget);
+    await unmount(tester);
+  });
+
+  testWidgets('a node taken off the list keeps its name while it runs', (tester) async {
+    final status = connectedTo('gone')..nodeName = 'oldNODE';
+    await pumpApp(tester, FakeCore(subs: [sampleSubscription()], status: status), size: const Size(360, 1200));
+    expect(find.text('oldNODE'), findsOneWidget);
+    expect(find.text('Нода не выбрана'), findsNothing);
+    await unmount(tester);
+  });
+
+  test('traffic left stays between empty and full', () {
+    Subscription s(int used, int total) => Subscription(downloadBytes: Int64(used), totalBytes: Int64(total));
+    expect(trafficLeft(s(5, 0)), isNull);
+    expect(trafficLeft(s(25, 100)), 0.75);
+    expect(trafficLeft(s(130, 100)), 0);
+    expect(quota(s(5, 0)), isNull);
+  });
+
+  test('support opens only what a provider may point at', () {
+    Uri? of(String link) => supportOf(Subscription(support: link));
+    expect(of('https://t.me/x'), isNotNull);
+    expect(of('tg://resolve?domain=x'), isNotNull);
+    expect(of('file:///etc/passwd'), isNull);
+    expect(of('intent://x#Intent;end'), isNull);
+    expect(of(''), isNull);
+    expect(supportOf(null), isNull);
   });
 
   testWidgets('no internet at all: no point in another node', (tester) async {

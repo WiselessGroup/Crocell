@@ -58,9 +58,12 @@ func (realEngine) Current() string              { return engine.Current() }
 // Config sets the service up. Only StateDir is required.
 type Config struct {
 	StateDir string
-	Engine   Engine                                                       // default: mihomo
-	Fetcher  *subscription.Fetcher                                        // default: plain HTTP
-	Probe    func(ctx context.Context, proxy map[string]any) probe.Result // default: probe.Node
+	Engine   Engine                // default: mihomo
+	Fetcher  *subscription.Fetcher // default: plain HTTP
+	// Direct fetches a subscription past the tunnel when the tunnel does not
+	// work. Default: through mihomo's dialer, which keeps off TUN.
+	Direct *http.Client
+	Probe  func(ctx context.Context, proxy map[string]any) probe.Result // default: probe.Node
 	// Check tests the live path while connected: through TUN or the mixed
 	// port. full adds the bulk download that shows a provider cutting the
 	// connection; it runs once per connection. Default: probe.System /
@@ -138,10 +141,12 @@ type Service struct {
 	homeDir   string
 	eng       Engine
 	fetcher   *subscription.Fetcher
+	direct    *http.Client // see Config.Direct
 	probe     func(context.Context, map[string]any) probe.Result
 	check     func(context.Context, pb.TunnelMode, int, bool) probe.Result
 	every     time.Duration // live check interval
 	settle    time.Duration // see Config.ReconnectDelay
+	askAgain  time.Duration // see askAgain
 	tun       TunProvider   // Android only
 	programs  func() ([]procs.Process, error)
 	diagnoser func(ctx context.Context, node, nodeType string) diagnose.Report
@@ -165,6 +170,11 @@ type Service struct {
 	usageSaved time.Time          // when node usage last reached the disk
 	fwUp       bool               // the Kill Switch rules are in place
 	quitting   bool               // Shutdown was called
+	closed     bool               // Close was called
+
+	revision uint64               // grows with every subscription fetched
+	retryAt  map[string]time.Time // by subscription id, after a failed refresh
+	healed   time.Time            // when followRefreshLocked last reconnected
 
 	geo      *geo.Manager
 	geoMu    sync.Mutex // one update at a time
@@ -180,6 +190,10 @@ type connection struct {
 	err    string
 	mode   pb.TunnelMode
 	port   int
+
+	nodes    []storedNode // what the engine was started with
+	nodeName string       // of nodeID, for when a refresh takes the node away
+	failing  bool         // the last live check did not pass
 
 	counted time.Time // node usage is counted up to here
 	auto    bool      // the engine moves between nodes by itself
@@ -198,6 +212,8 @@ func New(cfg Config) (*Service, error) {
 		homeDir:   filepath.Join(cfg.StateDir, "engine"),
 		eng:       cfg.Engine,
 		fetcher:   cfg.Fetcher,
+		direct:    cfg.Direct,
+		retryAt:   map[string]time.Time{},
 		probe:     cfg.Probe,
 		probes:    map[string]*pb.ProbeResult{},
 		changed:   make(chan struct{}),
@@ -222,6 +238,9 @@ func New(cfg Config) (*Service, error) {
 			s.fetcher.Client = s.ownClient(30 * time.Second)
 		}
 	}
+	if s.direct == nil {
+		s.direct = directClient()
+	}
 	if s.probe == nil {
 		s.probe = probe.Node
 	}
@@ -239,6 +258,7 @@ func New(cfg Config) (*Service, error) {
 	if s.every <= 0 {
 		s.every = DefaultCheckInterval
 	}
+	s.askAgain = askAgain
 	s.settle = cfg.ReconnectDelay
 	if s.settle <= 0 {
 		s.settle = DefaultReconnectDelay
@@ -282,6 +302,7 @@ func (s *Service) Close() {
 	s.op.Lock()
 	defer s.op.Unlock()
 	s.mu.Lock()
+	s.closed = true
 	s.endChecksLocked()
 	if s.reconnect != nil {
 		s.reconnect.Stop()
@@ -312,6 +333,11 @@ func (s *Service) notifyLocked() {
 
 func (s *Service) setConn(c connection) {
 	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.setConnLocked(c)
+}
+
+func (s *Service) setConnLocked(c connection) {
 	s.endChecksLocked()
 	s.countUsageLocked()
 	if c.state == pb.ConnectionState_CONNECTION_STATE_CONNECTED {
@@ -319,7 +345,6 @@ func (s *Service) setConn(c connection) {
 	}
 	s.conn = c
 	s.notifyLocked()
-	s.mu.Unlock()
 }
 
 func (s *Service) endChecksLocked() {
@@ -346,6 +371,8 @@ func (s *Service) startChecksLocked() {
 		// pace rather than the quick one for a node that is down.
 		full := true
 		var diag *pb.ProbeResult // what diagnose found, kept until it works again
+		var why pb.Verdict       // diagnose's own word, before the traffic is blamed
+		var asked time.Time      // when the subscription was last asked why
 		for {
 			s.mu.Lock()
 			if ctx.Err() != nil {
@@ -364,11 +391,25 @@ func (s *Service) startChecksLocked() {
 			case r.GetError() == "":
 				diag = nil
 			case r.GetCut():
-				// The check itself found out why.
+				// The check itself found out why. The provider may have moved
+				// the node to get round it.
+				if failed > 0 && time.Since(asked) >= s.askAgain {
+					asked = time.Now()
+					s.recheckSubscription(ctx, true)
+				}
 			case failed == 1 && diag == nil:
 				// The second failure in a row is the one people hear about:
-				// look past the tunnel once, so they hear why.
+				// look past the tunnel once, so they hear why. The provider
+				// is asked as well: it knows about limits and new keys.
+				asked = time.Now()
+				fresh := make(chan bool, 1)
+				go func() { fresh <- s.recheckSubscription(ctx, true) }()
 				diag = s.diagnose(ctx)
+				why = diag.Verdict
+				diag.Verdict = s.blameTraffic(why, <-fresh)
+			case diag != nil && time.Since(asked) >= s.askAgain:
+				asked = time.Now()
+				diag.Verdict = s.blameTraffic(why, s.recheckSubscription(ctx, true))
 			}
 			if diag != nil && !r.GetCut() {
 				r.Verdict, r.OtherTools = diag.GetVerdict(), diag.GetOtherTools()
@@ -386,11 +427,16 @@ func (s *Service) startChecksLocked() {
 			switch {
 			case r.GetError() == "":
 				failed = 0
+				if s.conn.check.GetVerdict() == pb.Verdict_VERDICT_NO_TRAFFIC {
+					// There is traffic again: show how much.
+					go s.recheckSubscription(ctx, false)
+				}
 			case failed == 0:
 				// Right after a (re)connect the tunnel may still be settling.
 				// Look again shortly before telling anyone it is down.
 				failed++
 				wait = min(recheckDelay, s.every)
+				s.conn.failing = true
 				s.mu.Unlock()
 				if !sleep(ctx, wait) {
 					return
@@ -405,7 +451,7 @@ func (s *Service) startChecksLocked() {
 			}
 			s.countUsageLocked()
 			s.saveUsageSoonLocked()
-			s.conn.check, s.conn.checking = r, false
+			s.conn.check, s.conn.checking, s.conn.failing = r, false, r.GetError() != ""
 			s.notifyLocked()
 			s.mu.Unlock()
 
@@ -426,10 +472,19 @@ func (s *Service) diagnose(ctx context.Context) *pb.ProbeResult {
 	s.mu.Lock()
 	var node, typ string
 	if sub := s.findSubLocked(s.conn.subID); sub != nil {
-		if n, ok := sub.node(s.conn.nodeID); ok {
-			server, _ := n.Proxy["server"].(string)
-			typ, _ = n.Proxy["type"].(string)
-			if port, ok := n.Proxy["port"]; ok && server != "" {
+		nodes := sub.Nodes
+		n, ok := sub.node(s.conn.nodeID)
+		if !ok { // a refresh took it away, and it still runs
+			nodes = s.conn.nodes
+			if i := slices.IndexFunc(nodes, func(x storedNode) bool { return x.Name == s.conn.nodeName }); i >= 0 {
+				n, ok = nodes[i], true
+			}
+		}
+		if ok {
+			entry := entryHop(nodes, n.Proxy)
+			server, _ := entry["server"].(string)
+			typ, _ = entry["type"].(string)
+			if port, ok := entry["port"]; ok && server != "" {
 				node = net.JoinHostPort(server, fmt.Sprint(port))
 			}
 		}
@@ -498,29 +553,30 @@ func (s *Service) followAutoNodeLocked() {
 	if !c.auto || c.state != pb.ConnectionState_CONNECTION_STATE_CONNECTED {
 		return
 	}
+	// The engine knows the names it was started with. In the subscription
+	// they may belong to other nodes by now.
 	name := s.eng.Current()
+	if name == "" || name == c.nodeName {
+		return
+	}
+	i := slices.IndexFunc(c.nodes, func(n storedNode) bool { return n.Name == name })
 	sub := s.findSubLocked(c.subID)
-	if name == "" || sub == nil {
+	if i < 0 || sub == nil {
 		return
 	}
-	if n, ok := sub.node(c.nodeID); ok && n.Name == name {
-		return
+	n, ok := counterpart(c.nodes[i], sub)
+	if !ok {
+		n = c.nodes[i]
 	}
-	for _, n := range sub.Nodes {
-		if n.Name != name {
-			continue
-		}
-		log.Printf("crocelld: moved to %q by itself", name)
-		s.countUsageLocked()
-		c.nodeID, c.check = n.ID, nil
-		s.st.Last = selection{SubscriptionID: sub.ID, NodeID: n.ID}
-		if err := s.store.save(s.st); err != nil {
-			log.Printf("crocelld: save state: %v", err)
-		}
-		s.startChecksLocked()
-		s.notifyLocked()
-		return
+	log.Printf("crocelld: moved to %q by itself", name)
+	s.countUsageLocked()
+	c.nodeID, c.nodeName, c.check, c.failing = n.ID, name, nil, false
+	s.st.Last = selection{SubscriptionID: sub.ID, NodeID: n.ID}
+	if err := s.store.save(s.st); err != nil {
+		log.Printf("crocelld: save state: %v", err)
 	}
+	s.startChecksLocked()
+	s.notifyLocked()
 }
 
 func (s *Service) statusLocked() *pb.Status {
@@ -542,7 +598,10 @@ func (s *Service) statusLocked() *pb.Status {
 		Favorites:          s.favoritesLocked(),
 		Quitting:           s.quitting,
 		KillSwitchBlocking: s.fwUp && c.state != pb.ConnectionState_CONNECTION_STATE_CONNECTED,
+
+		SubscriptionsRevision: s.revision,
 	}
+	st.NodeName = c.nodeName
 	if sub := s.findSubLocked(c.subID); sub != nil {
 		if n, ok := sub.node(c.nodeID); ok {
 			st.NodeName = n.Name
@@ -597,7 +656,11 @@ func (s *Service) WatchStatus(_ *pb.WatchStatusRequest, stream grpc.ServerStream
 func (s *Service) Connect(ctx context.Context, req *pb.ConnectRequest) (*pb.Status, error) {
 	s.op.Lock()
 	defer s.op.Unlock()
+	return s.connectOp(ctx, req)
+}
 
+// connectOp is Connect for a caller that holds op.
+func (s *Service) connectOp(ctx context.Context, req *pb.ConnectRequest) (*pb.Status, error) {
 	s.mu.Lock()
 	subID, nodeID := req.GetSubscriptionId(), req.GetNodeId()
 	if subID == "" {
@@ -615,11 +678,17 @@ func (s *Service) Connect(ctx context.Context, req *pb.ConnectRequest) (*pb.Stat
 		nodeID = sub.Nodes[0].ID
 	}
 	node, ok := sub.node(nodeID)
+	if !ok && len(sub.Nodes) > 0 && (req.GetNodeId() == "" || nodeID == s.conn.nodeID) {
+		// Nobody picked it just now: it is the node from last time, or the one
+		// in use, and the provider has taken it away since.
+		node, ok = sub.Nodes[0], true
+	}
 	if !ok {
 		s.mu.Unlock()
 		return nil, status.Error(codes.NotFound, "no such node")
 	}
 	opts, mode, err := s.engineOptionsLocked(sub, node)
+	nodes := sub.Nodes
 	if err == nil {
 		s.st.Wanted = true
 		s.st.Last = selection{SubscriptionID: sub.ID, NodeID: node.ID}
@@ -667,26 +736,28 @@ func (s *Service) Connect(ctx context.Context, req *pb.ConnectRequest) (*pb.Stat
 			s.tun.Close()
 		}
 	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	// A refresh may have given the node a new id while the tunnel came up.
+	id := node.ID
+	if s.conn.subID == sub.ID {
+		id = s.conn.nodeID
+	}
 	if err != nil {
 		log.Printf("crocelld: connect to %q (%s) failed: %s", node.Name, mode, scrub(err.Error(), sub.URL))
-		s.setConn(connection{
-			state: pb.ConnectionState_CONNECTION_STATE_FAILED, subID: sub.ID, nodeID: node.ID,
+		s.setConnLocked(connection{
+			state: pb.ConnectionState_CONNECTION_STATE_FAILED, subID: sub.ID, nodeID: id,
 			mode: mode, err: scrub(err.Error(), sub.URL),
 		})
 	} else {
 		log.Printf("crocelld: connected to %q (%s)", node.Name, mode)
-		s.setConn(connection{
-			state: pb.ConnectionState_CONNECTION_STATE_CONNECTED, subID: sub.ID, nodeID: node.ID,
-			mode: mode, port: opts.MixedPort, since: time.Now(), auto: opts.AutoNode,
+		s.setConnLocked(connection{
+			state: pb.ConnectionState_CONNECTION_STATE_CONNECTED, subID: sub.ID, nodeID: id,
+			mode: mode, port: opts.MixedPort, since: time.Now(), auto: opts.AutoNode, nodes: nodes, nodeName: node.Name,
 		})
-		s.mu.Lock()
 		s.startChecksLocked()
-		s.mu.Unlock()
 	}
-
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.st.Last = selection{SubscriptionID: sub.ID, NodeID: node.ID}
+	s.st.Last = selection{SubscriptionID: sub.ID, NodeID: id}
 	if err := s.store.save(s.st); err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
@@ -826,9 +897,14 @@ func (s *Service) Shutdown(context.Context, *pb.ShutdownRequest) (*pb.ShutdownRe
 // SelectNode switches nodes. Within the connected subscription that is
 // instant (mihomo's selector); another subscription means a reconnect.
 func (s *Service) SelectNode(ctx context.Context, req *pb.SelectNodeRequest) (*pb.Status, error) {
+	// First, so that a connect under way ends before the pick is judged: the
+	// service reconnects by itself, right when people reach for another node.
+	s.op.Lock()
+	defer s.op.Unlock()
+
 	s.mu.Lock()
 	connected := s.conn.state == pb.ConnectionState_CONNECTION_STATE_CONNECTED
-	sameSub := s.conn.subID == req.GetSubscriptionId()
+	conn := s.conn // its nodes: the subscription may have been refreshed since
 	sub := s.findSubLocked(req.GetSubscriptionId())
 	s.mu.Unlock()
 
@@ -840,37 +916,35 @@ func (s *Service) SelectNode(ctx context.Context, req *pb.SelectNodeRequest) (*p
 		return nil, status.Error(codes.NotFound, "no such node")
 	}
 
-	if !connected || !sameSub {
-		if !connected {
-			s.mu.Lock()
-			defer s.mu.Unlock()
-			s.st.Last = selection{SubscriptionID: sub.ID, NodeID: node.ID}
-			if err := s.store.save(s.st); err != nil {
-				return nil, status.Error(codes.Internal, err.Error())
-			}
-			// After a failed connect the status still names the node that
-			// failed; picking another one starts over from it.
-			if s.conn.state == pb.ConnectionState_CONNECTION_STATE_FAILED ||
-				s.conn.state == pb.ConnectionState_CONNECTION_STATE_DISCONNECTED {
-				s.conn = connection{state: pb.ConnectionState_CONNECTION_STATE_DISCONNECTED, subID: sub.ID, nodeID: node.ID}
-			}
-			s.notifyLocked() // the client shows the selection before connecting
-			return s.statusLocked(), nil
+	if !connected {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		s.st.Last = selection{SubscriptionID: sub.ID, NodeID: node.ID}
+		if err := s.store.save(s.st); err != nil {
+			return nil, status.Error(codes.Internal, err.Error())
 		}
-		return s.Connect(ctx, &pb.ConnectRequest{SubscriptionId: sub.ID, NodeId: node.ID})
+		// After a failed connect the status still names the node that
+		// failed; picking another one starts over from it.
+		if s.conn.state == pb.ConnectionState_CONNECTION_STATE_FAILED ||
+			s.conn.state == pb.ConnectionState_CONNECTION_STATE_DISCONNECTED {
+			s.conn = connection{state: pb.ConnectionState_CONNECTION_STATE_DISCONNECTED, subID: sub.ID, nodeID: node.ID}
+		}
+		s.notifyLocked() // the client shows the selection before connecting
+		return s.statusLocked(), nil
 	}
-
-	s.op.Lock()
-	defer s.op.Unlock()
-	if err := s.eng.Select(node.Name); err != nil {
+	name, running := conn.running(sub, node)
+	if conn.subID != sub.ID || !running {
+		return s.connectOp(ctx, &pb.ConnectRequest{SubscriptionId: sub.ID, NodeId: node.ID})
+	}
+	if err := s.eng.Select(name); err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.countUsageLocked()
-	s.conn.nodeID = node.ID
-	s.conn.check = nil
+	s.conn.nodeID, s.conn.nodeName = node.ID, name
+	s.conn.check, s.conn.failing = nil, false
 	s.startChecksLocked() // a new node: check it right away
 	s.st.Last = selection{SubscriptionID: sub.ID, NodeID: node.ID}
 	s.notifyLocked()
@@ -925,7 +999,16 @@ func (s *Service) AddSubscription(ctx context.Context, req *pb.AddSubscriptionRe
 // there is one, keeping its id, name and User-Agent, or as a new
 // subscription. name is what an incy:// link calls it.
 func (s *Service) fetchAndStore(ctx context.Context, url, name string, old *storedSub) (*pb.Subscription, error) {
-	fetcher := s.fetcher
+	stored, err := s.fetch(ctx, s.fetcher, url, name, old)
+	if err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.storeLocked(stored, old)
+}
+
+func (s *Service) fetch(ctx context.Context, fetcher *subscription.Fetcher, url, name string, old *storedSub) (*storedSub, error) {
 	if old != nil {
 		fetcher = fetcher.As(old.UserAgent, old.Headers)
 	}
@@ -936,10 +1019,11 @@ func (s *Service) fetchAndStore(ctx context.Context, url, name string, old *stor
 	if fetched.Info.Title == "" {
 		fetched.Info.Title = name
 	}
-	stored := toStored(url, fetched)
+	return toStored(url, fetched), nil
+}
 
-	s.mu.Lock()
-	defer s.mu.Unlock()
+// storeLocked puts a fetched subscription in place of old, or adds it.
+func (s *Service) storeLocked(stored, old *storedSub) (*pb.Subscription, error) {
 	i := -1
 	if old != nil {
 		i = slices.IndexFunc(s.st.Subscriptions, func(x *storedSub) bool { return x.ID == old.ID })
@@ -955,12 +1039,15 @@ func (s *Service) fetchAndStore(ctx context.Context, url, name string, old *stor
 		if stored.Info.Title == "" {
 			stored.Info.Title = prev.Info.Title
 		}
+		s.followAutoNodeLocked() // by the names the engine knows
 		s.st.Subscriptions[i] = stored
+		s.followRefreshLocked(prev, stored)
 	} else {
 		stored.RoutingMode = modeUnion
 		s.st.Subscriptions = append(s.st.Subscriptions, stored)
 	}
 	s.forgetUsageLocked(stored.ID, stored.Nodes)
+	s.revision++
 	if err := s.store.save(s.st); err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
 	}
@@ -979,7 +1066,28 @@ func (s *Service) RefreshSubscription(ctx context.Context, req *pb.RefreshSubscr
 	if sub == nil {
 		return nil, status.Error(codes.NotFound, "no such subscription")
 	}
-	return s.fetchAndStore(ctx, old.URL, "", &old)
+	return s.refresh(ctx, s.fetcher, &old)
+}
+
+// refresh fetches a subscription again and changes nothing else about it.
+func (s *Service) refresh(ctx context.Context, fetcher *subscription.Fetcher, old *storedSub) (*pb.Subscription, error) {
+	fetched, err := s.fetch(ctx, fetcher, old.URL, "", old)
+	if err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	// The fetch took a while, and nobody waits for it: the person may have
+	// edited or removed the subscription in the meantime.
+	cur := s.findSubLocked(old.ID)
+	if cur == nil {
+		return nil, status.Error(codes.NotFound, "no such subscription")
+	}
+	if !sameSource(cur, old) {
+		return s.subToProtoLocked(cur), nil
+	}
+	now := *cur
+	return s.storeLocked(fetched, &now)
 }
 
 // UpdateSubscription applies "Edit". A new link or User-Agent is fetched
@@ -1072,7 +1180,7 @@ func (s *Service) RefreshAllSubscriptions(ctx context.Context, _ *pb.RefreshAllS
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			if _, err := s.fetchAndStore(ctx, sub.URL, "", &sub); err != nil {
+			if _, err := s.refresh(ctx, s.fetcher, &sub); err != nil {
 				log.Printf("crocelld: refresh %q: %s", sub.title(), status.Convert(err).Message())
 				failures[i] = &pb.RefreshFailure{SubscriptionId: sub.ID, Title: sub.title(), Error: status.Convert(err).Message()}
 			}
@@ -1120,8 +1228,9 @@ func (s *Service) RemoveSubscription(ctx context.Context, req *pb.RemoveSubscrip
 func (s *Service) ProbeNodes(req *pb.ProbeNodesRequest, stream grpc.ServerStreamingServer[pb.ProbeResult]) error {
 	s.mu.Lock()
 	sub := s.findSubLocked(req.GetSubscriptionId())
-	var nodes []storedNode
+	var nodes, all []storedNode
 	if sub != nil {
+		all = sub.Nodes
 		for _, n := range sub.Nodes {
 			if len(req.GetNodeIds()) == 0 || slices.Contains(req.GetNodeIds(), n.ID) {
 				nodes = append(nodes, n)
@@ -1145,7 +1254,7 @@ func (s *Service) ProbeNodes(req *pb.ProbeNodesRequest, stream grpc.ServerStream
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			r := toProtoProbe(n.ID, s.probe(ctx, n.Proxy))
+			r := toProtoProbe(n.ID, s.probe(ctx, throughHops(all, n.Proxy)))
 			select {
 			case results <- r:
 			case <-ctx.Done():
@@ -1197,7 +1306,7 @@ func (s *Service) UpdateSettings(ctx context.Context, req *pb.Settings) (*pb.Set
 	s.mu.Lock()
 	s.st.Settings = set
 	err = s.store.save(s.st)
-	connected := s.conn.state == pb.ConnectionState_CONNECTION_STATE_CONNECTED
+	live := s.conn.live()
 	s.mu.Unlock()
 	if err != nil {
 		return nil, status.Error(codes.Internal, err.Error())
@@ -1211,7 +1320,7 @@ func (s *Service) UpdateSettings(ctx context.Context, req *pb.Settings) (*pb.Set
 		return nil, status.Errorf(codes.Internal, say("Kill Switch: %v", "Kill Switch: %v"), err)
 	}
 
-	if connected {
+	if live {
 		s.reconnectSoon()
 	}
 	return settingsToProto(set), nil
@@ -1227,16 +1336,24 @@ func (s *Service) reconnectSoon() {
 		s.reconnect.Stop()
 	}
 	s.reconnect = time.AfterFunc(s.settle, func() {
+		s.op.Lock() // a connect under way started with the settings of before
+		defer s.op.Unlock()
 		s.mu.Lock()
-		conn := s.conn
+		conn, closed := s.conn, s.closed
 		s.mu.Unlock()
-		if conn.state != pb.ConnectionState_CONNECTION_STATE_CONNECTED {
+		if conn.state != pb.ConnectionState_CONNECTION_STATE_CONNECTED || closed {
 			return // disconnected in the meantime
 		}
-		if _, err := s.Connect(context.Background(), &pb.ConnectRequest{SubscriptionId: conn.subID, NodeId: conn.nodeID}); err != nil {
+		if _, err := s.connectOp(context.Background(), &pb.ConnectRequest{SubscriptionId: conn.subID, NodeId: conn.nodeID}); err != nil {
 			log.Printf("crocelld: reconnect with new settings: %v", err)
 		}
 	})
+}
+
+// live reports whether there is a tunnel, or one on its way, that settings
+// have to reach.
+func (c *connection) live() bool {
+	return c.state == pb.ConnectionState_CONNECTION_STATE_CONNECTED || c.state == pb.ConnectionState_CONNECTION_STATE_CONNECTING
 }
 
 // ---------- Conversions ----------

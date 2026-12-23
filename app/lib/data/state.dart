@@ -56,7 +56,20 @@ class SubscriptionsNotifier extends AsyncNotifier<List<Subscription>> {
   Future<List<Subscription>> build() {
     // Reload once the daemon comes back after an outage.
     ref.watch(daemonReachableProvider);
+    // And when it refreshed something by itself. Quietly: the list on screen
+    // stays until the new one is here.
+    ref.listen(statusProvider.select((s) => s.value?.subscriptionsRevision), (before, now) {
+      if (before != null && now != null && before != now) _reload();
+    });
     return ref.read(coreApiProvider).listSubscriptions();
+  }
+
+  Future<void> _reload() async {
+    try {
+      state = AsyncData(await _api.listSubscriptions());
+    } on CoreError {
+      // The daemon is gone; the list loads again when it is back.
+    }
   }
 
   Future<Subscription> add(String url) async {
