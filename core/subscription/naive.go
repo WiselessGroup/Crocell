@@ -73,6 +73,9 @@ func parseNaiveLink(link string) (map[string]any, error) {
 		"alpn":     []string{"h2"},
 		// What naive is about: look like Chrome. Without it the hello is Go's.
 		"client-fingerprint": "chrome",
+		// One connection for every stream, as naive does. mihomo would open up to
+		// eight, and Russian providers cut a client off for less.
+		"max-connections": 1,
 		// forwardproxy carries TCP only.
 		"udp":    false,
 		NaiveKey: true,

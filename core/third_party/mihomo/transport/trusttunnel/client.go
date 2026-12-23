@@ -97,6 +97,9 @@ func (c *Client) h2RoundTripper(tlsConfig *vmess.TLSConfig) {
 	protocols.SetUnencryptedHTTP2(true)
 	c.roundTripper = &http.Transport{
 		DialTLSContext: func(ctx context.Context, network, addr string) (net.Conn, error) {
+			// Everyone waits for this one connection, so it must not hang.
+			ctx, cancel := context.WithTimeout(ctx, C.DefaultTLSTimeout)
+			defer cancel()
 			conn, err := c.dialer.DialContext(ctx, network, c.server)
 			if err != nil {
 				return nil, err
@@ -108,7 +111,13 @@ func (c *Client) h2RoundTripper(tlsConfig *vmess.TLSConfig) {
 			}
 			return tlsConn, nil
 		},
-		Protocols:       protocols,
+		Protocols: protocols,
+		// A client is one connection to PoolClient. Without this every request
+		// made before the first handshake is over dials one of its own.
+		MaxConnsPerHost: 1,
+		// The one connection can die without a word (sleep, Wi-Fi to mobile,
+		// a forgotten NAT mapping) and requests would go on piling up on it.
+		HTTP2:           &http.HTTP2Config{SendPingTimeout: 15 * time.Second, PingTimeout: 10 * time.Second},
 		IdleConnTimeout: DefaultSessionTimeout,
 	}
 }
