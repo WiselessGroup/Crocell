@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/zlib"
 	"context"
+	"crypto/x509"
 	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
@@ -11,10 +12,15 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	neturl "net/url"
 	"os"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/metacubex/mihomo/adapter"
+	"github.com/metacubex/mihomo/component/ca"
+	"github.com/metacubex/mihomo/log"
 )
 
 func readFixture(t *testing.T, name string) []byte {
@@ -370,5 +376,132 @@ func TestHeadersStayWithTheSubscriptionHost(t *testing.T) {
 	}
 	if len(sub.Nodes) != 5 {
 		t.Errorf("got %d nodes, want 1 inline + 4 from the provider", len(sub.Nodes))
+	}
+}
+
+// vcn is the name the certificate is made out to when it is not the SNI.
+// Dropping it fails the handshake with a node that is fine.
+func TestCertificateNameFromLink(t *testing.T) {
+	const id = "00000000-0000-4000-8000-000000000001"
+	_, _, nodes, err := Parse([]byte("vless://" + id + "@n.example.invalid:443?security=tls&type=tcp&sni=front.example.invalid&vcn=real.example.invalid,other.example.invalid#A\n" +
+		"trojan://pw@n.example.invalid:443?sni=front.example.invalid&vcn=real.example.invalid#B\n" +
+		"vless://" + id + "@n.example.invalid:443?security=tls&type=tcp&sni=front.example.invalid#C"))
+	if err != nil || len(nodes) != 3 {
+		t.Fatalf("%d nodes, %v", len(nodes), err)
+	}
+	for i, want := range []any{"real.example.invalid,other.example.invalid", "real.example.invalid", nil} {
+		if got := nodes[i].Proxy["name-cert-verify"]; got != want {
+			t.Errorf("%s: name-cert-verify = %v, want %v", nodes[i].Name, got, want)
+		}
+		if _, err := adapter.ParseProxy(nodes[i].Proxy); err != nil {
+			t.Errorf("%s: %v", nodes[i].Name, err)
+		}
+	}
+}
+
+func TestMaskedNodesAreLeftOut(t *testing.T) {
+	link := func(fm, name string) string {
+		return "vless://00000000-0000-4000-8000-000000000001@n.example.invalid:443?security=tls&type=tcp&fm=" + neturl.QueryEscape(fm) + "#" + name
+	}
+	sudoku := link(`{"tcp":[{"type":"sudoku","settings":{"password":"x"}}]}`, "sudoku")
+	_, _, nodes, err := Parse([]byte(strings.Join([]string{
+		sudoku,
+		strings.Replace(link(`{"udp":[{"type":"header-custom"}]}`, "header"), "type=tcp", "type=kcp", 1),
+		link(`{"udp":[{"type":"mkcp-original"}]}`, "leftover"), // the server ignores it on TCP
+		link(`{"tcp":[{"type":"fragment","settings":{"packets":"tlshello"}}],"udp":[{"type":"noise"}]}`, "fragment"),
+		link(`{"fragment":{"packets":"tlshello"}}`, "ours"),
+		link(`not json`, "junk"),
+	}, "\n")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, n := range nodes {
+		got = append(got, n.Name)
+	}
+	if strings.Join(got, ",") != "leftover,fragment,ours,junk" {
+		t.Errorf("kept %v", got)
+	}
+	// A mask mihomo knows is no reason to lose a node.
+	hy := "hysteria2://pw@h.example.invalid:443,5000-6000?sni=x&fm=" + neturl.QueryEscape(`{"udp":[{"type":"salamander","settings":{"password":"mask"}}]}`) + "#hy"
+	_, _, nodes, err = Parse([]byte(hy))
+	if err != nil || len(nodes) != 1 || nodes[0].Proxy["obfs"] != "salamander" || nodes[0].Proxy["obfs-password"] != "mask" || nodes[0].Name != "hy" {
+		t.Errorf("salamander: %v, %v", nodes, err)
+	}
+	// The older vmess links carry it in JSON.
+	vmess := "vmess://" + base64.StdEncoding.EncodeToString([]byte(`{"v":"2","ps":"old","add":"h.example.invalid","port":"443","id":"00000000-0000-4000-8000-000000000001","net":"tcp","fm":"{\"tcp\":[{\"type\":\"sudoku\"}]}"}`))
+	if _, _, _, err := Parse([]byte(vmess)); !errors.Is(err, ErrUnsupported) || !strings.Contains(err.Error(), "sudoku") {
+		t.Errorf("vmess: %v", err)
+	}
+	if _, _, _, err := Parse([]byte("#profile-title: X\n" + sudoku)); err == nil || !strings.Contains(err.Error(), "sudoku") {
+		t.Errorf("with a header comment: %v", err)
+	}
+	// Alone, it says why there is nothing.
+	if _, _, _, err := Parse([]byte(sudoku)); !errors.Is(err, ErrUnsupported) || !strings.Contains(err.Error(), "sudoku") {
+		t.Errorf("err = %v", err)
+	}
+}
+
+// XHTTP behind a CDN: one connection up, another down, by another address.
+func TestXHTTPWithItsOwnDownload(t *testing.T) {
+	extra := `{"xmux":{"maxConcurrency":"16-32"},"downloadSettings":{"address":"down.example.invalid","port":443,"network":"xhttp","security":"tls","tlsSettings":{"serverName":"cdn.example.invalid"},"xhttpSettings":{"path":"/p"}}}`
+	_, _, nodes, err := Parse([]byte("vless://00000000-0000-4000-8000-000000000001@up.example.invalid:443?security=tls&type=xhttp&sni=cdn.example.invalid&host=cdn.example.invalid&path=%2Fp&mode=auto&vcn=up.example.invalid&extra=" + neturl.QueryEscape(extra) + "#X"))
+	if err != nil || len(nodes) != 1 {
+		t.Fatalf("%d nodes, %v", len(nodes), err)
+	}
+	opts, _ := nodes[0].Proxy["xhttp-opts"].(map[string]any)
+	if opts["reuse-settings"] == nil {
+		t.Errorf("xmux is lost: %v", opts)
+	}
+	down, _ := opts["download-settings"].(map[string]any)
+	if down["server"] != "down.example.invalid" || down["servername"] != "cdn.example.invalid" {
+		t.Errorf("download-settings = %v", down)
+	}
+	if name, ok := down["name-cert-verify"]; !ok || name != "" {
+		t.Errorf("the download is checked for %v, the upload's certificate name", name)
+	}
+	if _, err := adapter.ParseProxy(nodes[0].Proxy); err != nil {
+		t.Error(err)
+	}
+}
+
+// Several names mean any of them, for a plain check and for a pinned one.
+func TestAnyCertificateNameWillDo(t *testing.T) {
+	srv := httptest.NewTLSServer(http.NotFoundHandler()) // made out to example.com
+	defer srv.Close()
+	cert := srv.Certificate()
+	roots := x509.NewCertPool()
+	roots.AddCert(cert)
+	check := ca.NewNameCertVerifier("old.example.invalid,example.com", roots, nil)
+	if err := check([]*x509.Certificate{cert}); err != nil {
+		t.Error(err)
+	}
+	if err := ca.NewNameCertVerifier("old.example.invalid, example.com", roots, nil)([]*x509.Certificate{cert}); err != nil {
+		t.Error(err)
+	}
+	for _, list := range []string{"old.example.invalid", "old.example.invalid,", ",", " , "} { // x509 takes "" for any name
+		if err := ca.NewNameCertVerifier(list, roots, nil)([]*x509.Certificate{cert}); err == nil {
+			t.Errorf("a certificate for another name passed for %q", list)
+		}
+	}
+}
+
+func TestBadLinkStaysOutOfTheLog(t *testing.T) {
+	events := log.Subscribe()
+	defer log.UnSubscribe(events)
+	const id = "00000000-0000-4000-8000-00000000dead"
+	Parse([]byte("vless://" + id + "@n.example.invalid?type=tcp#no-port\n" + "trojan://pw@n.example.invalid:443#B"))
+	for {
+		select {
+		case e := <-events:
+			if strings.Contains(e.Payload, id) {
+				t.Errorf("the log has the link: %s", e.Payload)
+			}
+			if strings.Contains(e.Payload, "vless") {
+				return
+			}
+		case <-time.After(2 * time.Second):
+			t.Fatal("nothing was logged about the bad link")
+		}
 	}
 }

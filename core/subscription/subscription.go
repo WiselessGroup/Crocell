@@ -225,6 +225,15 @@ func (f *Fetcher) fromText(ctx context.Context, text string) (*Subscription, err
 	return &Subscription{URL: text, Format: parsed.format, Info: info, Nodes: parsed.nodes, FetchedAt: time.Now()}, nil
 }
 
+// withoutURL takes the link out of an error: net/http quotes it, re-encoded or
+// after a redirect, so looking for the link we know would not find it.
+func withoutURL(err error) error {
+	if u, ok := errors.AsType[*neturl.Error](err); ok {
+		return u.Err
+	}
+	return err
+}
+
 func (f *Fetcher) get(ctx context.Context, url string) ([]byte, http.Header, error) {
 	if !strings.HasPrefix(url, "https://") && !strings.HasPrefix(url, "http://") {
 		return nil, nil, fmt.Errorf("subscription: not an http(s) link")
@@ -232,7 +241,7 @@ func (f *Fetcher) get(ctx context.Context, url string) ([]byte, http.Header, err
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return nil, nil, fmt.Errorf("subscription: %w", err)
+		return nil, nil, fmt.Errorf("subscription: %w", withoutURL(err))
 	}
 	req.Header.Set("User-Agent", f.userAgent())
 	if f.host != "" && req.URL.Host == f.host {
@@ -243,7 +252,7 @@ func (f *Fetcher) get(ctx context.Context, url string) ([]byte, http.Header, err
 
 	resp, err := f.client().Do(req)
 	if err != nil {
-		return nil, nil, fmt.Errorf("subscription: fetch: %w", err)
+		return nil, nil, fmt.Errorf("subscription: fetch: %w", withoutURL(err))
 	}
 	defer resp.Body.Close()
 

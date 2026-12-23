@@ -3,12 +3,17 @@ package probe
 import (
 	"context"
 	"errors"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
+	"strings"
+	"sync"
 	"testing"
 	"time"
+
+	C "github.com/metacubex/mihomo/constant"
 )
 
 // A plain-HTTP trace URL lets a fake proxy answer it directly.
@@ -181,5 +186,67 @@ func TestShortCheckSkipsBulk(t *testing.T) {
 	port := bulkProxy(t, func(w http.ResponseWriter, r *http.Request) { asked = true })
 	if r := ViaProxy(context.Background(), port, false); r.Err != nil || asked {
 		t.Errorf("asked %v, result %+v", asked, r)
+	}
+}
+
+// httpProxy answers CONNECT and counts the requests and where they went.
+func httpProxy(t *testing.T, seen *[]string, mu *sync.Mutex) string {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		*seen = append(*seen, r.Host)
+		mu.Unlock()
+		up, err := net.Dial("tcp", r.Host)
+		if err != nil {
+			http.Error(w, "no", http.StatusBadGateway)
+			return
+		}
+		defer up.Close()
+		c, _, _ := w.(http.Hijacker).Hijack()
+		defer c.Close()
+		io.WriteString(c, "HTTP/1.1 200 OK\r\n\r\n")
+		go io.Copy(up, c)
+		io.Copy(c, up)
+	}))
+	t.Cleanup(srv.Close)
+	return strings.TrimPrefix(srv.URL, "http://")
+}
+
+// A node behind another one is reached through it, with no config running.
+func TestChainGoesThroughItsHops(t *testing.T) {
+	var mu sync.Mutex
+	var first, second []string
+	a, b := httpProxy(t, &first, &mu), httpProxy(t, &second, &mu)
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { io.WriteString(w, "hi") }))
+	defer target.Close()
+	node := func(name, addr string) map[string]any {
+		host, port, _ := net.SplitHostPort(addr)
+		return map[string]any{"name": name, "type": "http", "server": host, "port": port}
+	}
+	exit := node("exit", b)
+	exit["dialer-proxy"], exit[Via] = "entry", node("entry", a)
+	p, err := parse(exit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := strings.TrimPrefix(target.URL, "http://")
+	md := &C.Metadata{NetWork: C.TCP}
+	if err := md.SetRemoteAddress(addr); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	c, err := p.DialContext(ctx, md)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Close()
+	mu.Lock()
+	defer mu.Unlock()
+	if len(first) != 1 || first[0] != b || len(second) != 1 || second[0] != addr {
+		t.Errorf("the entry was asked for %v, the exit for %v", first, second)
+	}
+	if exit["dialer-proxy"] != "entry" {
+		t.Error("the caller's mapping was changed")
 	}
 }

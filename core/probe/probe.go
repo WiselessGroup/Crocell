@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"net"
 	"net/http"
 	"net/url"
@@ -19,6 +20,7 @@ import (
 	"time"
 
 	"github.com/metacubex/mihomo/adapter"
+	"github.com/metacubex/mihomo/component/proxydialer"
 	C "github.com/metacubex/mihomo/constant"
 )
 
@@ -77,14 +79,41 @@ type Result struct {
 	Err error
 }
 
+// Via is where a proxy mapping carries the mapping of the node it is dialled
+// through. A subscription names that node in "dialer-proxy", and mihomo looks
+// the name up in its running config, which a node check does not have.
+const Via = "crocell-via"
+
 // Node parses a mihomo proxy mapping and probes it.
 func Node(ctx context.Context, proxy map[string]any) Result {
-	p, err := adapter.ParseProxy(proxy)
+	p, err := parse(proxy)
 	if err != nil {
 		return Result{Err: fmt.Errorf("probe: parse: %w", err)}
 	}
+	for { // the entry of a chain is its first hop
+		via, ok := proxy[Via].(map[string]any)
+		if !ok {
+			break
+		}
+		proxy = via
+	}
 	server, _ := proxy["server"].(string)
 	return Proxy(ctx, p, server)
+}
+
+func parse(proxy map[string]any) (C.Proxy, error) {
+	via, ok := proxy[Via].(map[string]any)
+	if !ok {
+		return adapter.ParseProxy(proxy)
+	}
+	hop, err := parse(via)
+	if err != nil {
+		return nil, err
+	}
+	own := maps.Clone(proxy)
+	delete(own, Via)
+	delete(own, "dialer-proxy")
+	return adapter.ParseProxy(own, adapter.WithDialerForAPI(proxydialer.New(hop, false)))
 }
 
 // Proxy probes an already parsed adapter. server is the node's address, used

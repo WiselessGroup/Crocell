@@ -216,6 +216,9 @@ func ConvertsV2Ray(buf []byte) ([]map[string]any, error) {
 			if pcs := query.Get("pcs"); pcs != "" {
 				trojan["fingerprint"] = pcs
 			}
+			if vcn := query.Get("vcn"); vcn != "" {
+				trojan["name-cert-verify"] = vcn
+			}
 
 			proxies = append(proxies, trojan)
 
@@ -231,7 +234,7 @@ func ConvertsV2Ray(buf []byte) ([]map[string]any, error) {
 			vless := make(map[string]any, 20)
 			err = handleVShareLink(names, urlVLess, scheme, vless)
 			if err != nil {
-				log.Warnln("error:%s line:%s", err.Error(), line)
+				log.Warnln("skipped a %s link: %s", scheme, err) // never the link: it is a key
 				continue
 			}
 			if flow := query.Get("flow"); flow != "" {
@@ -256,7 +259,7 @@ func ConvertsV2Ray(buf []byte) ([]map[string]any, error) {
 				vmess := make(map[string]any, 20)
 				err = handleVShareLink(names, urlVMess, scheme, vmess)
 				if err != nil {
-					log.Warnln("error:%s line:%s", err.Error(), line)
+					log.Warnln("skipped a %s link: %s", scheme, err) // never the link: it is a key
 					continue
 				}
 				vmess["alterId"] = 0

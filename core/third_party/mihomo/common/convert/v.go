@@ -39,6 +39,9 @@ func handleVShareLink(names map[string]int, url *url.URL, scheme string, proxy m
 		if pcs := query.Get("pcs"); pcs != "" {
 			proxy["fingerprint"] = pcs
 		}
+		if vcn := query.Get("vcn"); vcn != "" {
+			proxy["name-cert-verify"] = vcn
+		}
 	}
 	if sni := query.Get("sni"); sni != "" {
 		proxy["servername"] = sni
@@ -307,6 +310,9 @@ func parseXHTTPExtra(extra map[string]any, opts map[string]any) {
 
 		if sec == "tls" || sec == "reality" {
 			ds["tls"] = true
+			// Its certificate is its own: without this it is checked for the
+			// name of the upload one.
+			ds["name-cert-verify"] = ""
 
 			if tlsAny, ok := dsAny["tlsSettings"].(map[string]any); ok {
 				if sn, ok := tlsAny["serverName"].(string); ok && sn != "" {
@@ -328,6 +334,9 @@ func parseXHTTPExtra(extra map[string]any, opts map[string]any) {
 				}
 				if v, ok := tlsAny["allowInsecure"].(bool); ok && v {
 					ds["skip-cert-verify"] = true
+				}
+				if v, ok := tlsAny["verifyPeerCertByName"].(string); ok {
+					ds["name-cert-verify"] = v
 				}
 			}
 

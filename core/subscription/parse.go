@@ -3,7 +3,10 @@ package subscription
 import (
 	"bytes"
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
+	"net/url"
 	"strings"
 
 	"github.com/metacubex/mihomo/common/convert"
@@ -102,7 +105,12 @@ func parseLinks(body []byte) (*parsed, error) {
 			}
 			ours = append(ours, ps...)
 		default:
-			others = append(others, line)
+			link, err := unmask(string(line))
+			if err != nil {
+				skipped = err
+				continue
+			}
+			others = append(others, []byte(link))
 		}
 	}
 
@@ -116,6 +124,9 @@ func parseLinks(body []byte) (*parsed, error) {
 		var err error
 		proxies, err = convert.ConvertsV2Ray(rest)
 		if err != nil && len(ours) == 0 {
+			if skipped != nil { // what is left is comments, and this is the reason
+				err = skipped
+			}
 			return nil, fmt.Errorf("%w: %v", ErrUnsupported, err)
 		}
 	}
@@ -127,6 +138,74 @@ func parseLinks(body []byte) (*parsed, error) {
 		info:   info,
 		nodes:  uniqueNames(toNodes(append(proxies, ours...))),
 	}, nil
+}
+
+// unmask looks at how a link's traffic is disguised on both ends ("fm", Xray's
+// finalmask). A mask mihomo cannot repeat is an error: such a node would look
+// like any other and never answer. Fragments and noise are the client's own
+// business, a server does not need them. The link comes back with the mask in
+// the parameters the converter reads, where there are such.
+func unmask(link string) (string, error) {
+	scheme, rest, ok := strings.Cut(link, "://")
+	if !ok {
+		return link, nil
+	}
+	scheme = strings.ToLower(scheme)
+	// Not url.Parse: it refuses the port lists of Hysteria2.
+	body, fragment, named := strings.Cut(rest, "#")
+	_, rawQuery, _ := strings.Cut(body, "?")
+	q, _ := url.ParseQuery(rawQuery)
+	mask, network := q.Get("fm"), q.Get("type")
+	if scheme == "vmess" && mask == "" {
+		// The older kind of link: base64 of JSON.
+		var v struct{ Fm, Net string }
+		if json.Unmarshal(convert.DecodeBase64([]byte(body)), &v) == nil {
+			mask, network = v.Fm, v.Net
+		}
+	}
+	var fm map[string]json.RawMessage
+	if mask == "" || json.Unmarshal([]byte(mask), &fm) != nil {
+		return link, nil
+	}
+	hysteria := scheme == "hysteria2" || scheme == "hy2"
+	// Only the layer the transport runs on: a panel may leave the other mask
+	// behind when the transport changes, and the server ignores it.
+	layers := []string{"tcp"}
+	switch {
+	case hysteria || network == "kcp" || network == "mkcp":
+		layers = []string{"udp"}
+	case network == "xhttp" || network == "splithttp": // TCP, or QUIC with h3
+		layers = []string{"tcp", "udp"}
+	}
+	for _, layer := range layers {
+		var masks []struct {
+			Type     string
+			Settings struct{ Password string }
+		}
+		if json.Unmarshal(fm[layer], &masks) != nil {
+			continue
+		}
+		for _, m := range masks {
+			switch {
+			case m.Type == "fragment" || m.Type == "noise":
+			case m.Type == "mkcp-original" && (network == "kcp" || network == "mkcp"):
+				// What mKCP does anyway.
+			case m.Type == "salamander" && hysteria && (q.Get("obfs") == "salamander" || q.Get("obfs") == "" && m.Settings.Password != ""):
+				if q.Get("obfs") == "" {
+					q.Set("obfs", "salamander")
+					q.Set("obfs-password", m.Settings.Password)
+					before, _, _ := strings.Cut(body, "?")
+					link = scheme + "://" + before + "?" + q.Encode()
+					if named {
+						link += "#" + fragment
+					}
+				}
+			default:
+				return "", fmt.Errorf("this node hides its traffic with %q, which Crocell does not support yet", m.Type)
+			}
+		}
+	}
+	return link, nil
 }
 
 type clashDoc struct {
@@ -149,6 +228,7 @@ func asClash(body []byte) (*clashDoc, bool) {
 
 func (f *Fetcher) parseClash(ctx context.Context, doc *clashDoc, depth int) (*parsed, error) {
 	nodes := toNodes(doc.Proxies)
+	var unsupported error // one such provider is no reason to lose the others
 
 	for name, provider := range doc.ProxyProviders {
 		if depth >= maxProviderDepth {
@@ -165,12 +245,19 @@ func (f *Fetcher) parseClash(ctx context.Context, doc *clashDoc, depth int) (*pa
 			return nil, fmt.Errorf("subscription: provider %q: %w", name, err)
 		}
 		sub, err := f.parse(ctx, body, depth+1)
+		if errors.Is(err, ErrUnsupported) {
+			unsupported = fmt.Errorf("subscription: provider %q: %w", name, err)
+			continue
+		}
 		if err != nil {
 			return nil, fmt.Errorf("subscription: provider %q: %w", name, err)
 		}
 		nodes = append(nodes, sub.nodes...)
 	}
 
+	if len(nodes) == 0 && unsupported != nil {
+		return nil, unsupported
+	}
 	return &parsed{format: FormatClash, nodes: uniqueNames(nodes)}, nil
 }
 
